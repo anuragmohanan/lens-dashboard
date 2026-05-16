@@ -1,0 +1,1793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lens — POC</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500;600&family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+/* ── RESET ────────────────────────────────── */
+*{margin:0;padding:0;box-sizing:border-box}
+
+/* ── VARIABLES — POC BLACK + RICH VIOLET ────── */
+:root{
+  --ink:#f4f1fa;--ink2:#e8e3f2;--ink3:#c8c0db;--ink4:#9a92b3;--ink5:#6e6788;--ink6:#494360;--ink7:#2e2944;
+  --paper:#050308;--paper2:#0c0a13;--paper3:#14111d;--paper4:#1d1928;--paper5:#262136;
+  --rule:#1c1828;--rule2:#2a2438;
+  --green:#4ade80;--green-bg:rgba(74,222,128,.1);--green-bd:rgba(74,222,128,.3);--green-mid:rgba(74,222,128,.15);--green-hi:#4ade80;
+  --amber:#fbbf24;--amber-bg:rgba(251,191,36,.1);--amber-bd:rgba(251,191,36,.3);--amber-mid:rgba(251,191,36,.15);--amber-hi:#fbbf24;
+  --red:#f87171;--red-bg:rgba(248,113,113,.1);--red-bd:rgba(248,113,113,.3);--red-mid:rgba(248,113,113,.15);--red-hi:#f87171;
+  --blue:#818cf8;--blue-bg:rgba(129,140,248,.1);--blue-bd:rgba(129,140,248,.3);--blue-mid:rgba(129,140,248,.15);
+  --mono:'DM Mono',monospace;
+  --sans:'Inter',system-ui,sans-serif;
+  --data:'DM Mono',monospace;
+  --serif:'DM Serif Display',serif;
+  --ph-w:320px;--sb-w:224px;--rp-w:352px;
+  --sp1:4px;--sp2:8px;--sp3:12px;--sp4:16px;--sp5:20px;--sp6:24px;--sp7:32px;--sp8:40px;
+  --sh-sm:0 1px 3px rgba(0,0,0,.3),0 1px 2px rgba(0,0,0,.2);
+  --sh-md:0 2px 8px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.2);
+  --sh-lg:0 8px 28px rgba(0,0,0,.4),0 3px 8px rgba(0,0,0,.25);
+  --r1:3px;--r2:6px;--r3:10px;--r4:14px;
+}
+
+body{font-family:var(--sans);background:var(--paper);color:var(--ink);font-feature-settings:"cv01","cv03","cv04","cv05";
+  height:100vh;overflow:hidden;display:flex;flex-direction:column;font-size:13px;cursor:none}
+
+/* ── CURSOR ──────────────────────────────── */
+#cd{position:fixed;width:6px;height:6px;background:#fff;border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%)}
+#cr{position:fixed;width:24px;height:24px;border:1.5px solid rgba(255,255,255,.4);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:width .1s,height .1s,border-color .1s}
+.hw #cr{width:16px;height:16px;border-color:#fff;border-width:2px}
+
+/* ── HEADER ──────────────────────────────── */
+.hdr{height:50px;background:#000;display:flex;align-items:center;padding:0 16px;gap:10px;flex-shrink:0;border-bottom:1px solid #14111d}
+.logo{font-family:var(--serif);font-size:20px;font-style:italic;color:#fff;letter-spacing:.02em}
+.logo-sep{width:1px;height:16px;background:#1c1828;margin:0 2px}
+.logo-sub{font-family:var(--mono);font-size:8px;color:#706a88;letter-spacing:.18em;text-transform:uppercase}
+.hdr-sep{width:1px;height:20px;background:#1c1828;margin:0 2px}
+.seg-ctrl{display:flex;gap:2px}
+.hbtn{padding:4px 11px;font-size:10px;font-family:var(--mono);font-weight:600;border:1px solid #1c1828;background:transparent;color:#706a88;cursor:none;letter-spacing:.05em;transition:all .1s;user-select:none;white-space:nowrap}
+.hbtn.on{background:#a855f7;color:#fff;border-color:#a855f7}
+.hdr-r{display:flex;align-items:center;gap:8px;margin-left:auto}
+.smid-row{display:flex}
+.smid-lbl{font-family:var(--mono);font-size:8px;color:#706a88;letter-spacing:.1em;text-transform:uppercase;margin-right:6px;align-self:center}
+.smid-in{background:#000;border:1px solid #1c1828;border-right:none;color:#e4e0ed;padding:4px 10px;font-size:10px;font-family:var(--mono);width:180px;outline:none}
+.smid-in::placeholder{color:#2a2438}
+.smid-go{padding:4px 14px;background:#a855f7;color:#fff;border:none;font-size:10px;font-family:var(--mono);font-weight:700;cursor:none}
+.hstat{display:flex;flex-direction:column;gap:1px}
+.hstat-v{font-family:var(--mono);font-size:14px;font-weight:700;color:#fff;line-height:1;
+  letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.hstat-l{font-family:var(--mono);font-size:7px;color:#706a88;letter-spacing:.14em;text-transform:uppercase;margin-top:2px}
+.hdot{width:7px;height:7px;border-radius:50%;background:#1c1828;transition:background .3s}
+.hdot.live{background:#4ade80;animation:blink .9s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:.2}50%{opacity:1}}
+
+/* ── COHORT FILTER BTN in header ─────────── */
+.cohort-btn{padding:4px 11px;font-size:10px;font-family:var(--mono);font-weight:600;border:1px solid #1c1828;background:transparent;color:#706a88;cursor:none;letter-spacing:.05em;transition:all .1s;white-space:nowrap;position:relative}
+.cohort-btn.active{background:var(--blue-bg);color:var(--blue);border-color:var(--blue-bd)}
+.cohort-badge{position:absolute;top:-4px;right:-4px;background:var(--green-hi);color:#fff;font-size:7px;font-family:var(--mono);font-weight:700;width:14px;height:14px;border-radius:50%;display:flex;align-items:center;justify-content:center;pointer-events:none}
+
+/* ── COHORT PANEL overlay ─────────────────── */
+#cohort-panel{position:fixed;top:50px;right:0;width:320px;height:calc(100vh - 50px);background:var(--paper2);border-left:1px solid var(--rule);z-index:900;display:none;flex-direction:column;box-shadow:-4px 0 16px rgba(0,0,0,.3)}
+#cohort-panel.open{display:flex}
+.cp-hd{padding:14px 16px 10px;border-bottom:1px solid var(--rule);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.cp-title{font-size:11px;font-weight:700;font-family:var(--mono);color:var(--ink5);letter-spacing:.14em;text-transform:uppercase}
+.cp-close{font-size:18px;color:var(--ink5);cursor:none;line-height:1;padding:2px 6px}
+.cp-close:hover{color:var(--ink)}
+.cp-body{flex:1;overflow-y:auto;padding:12px 16px}
+.cp-sec{margin-bottom:16px}
+.cp-sec-t{font-size:8px;font-weight:700;font-family:var(--mono);color:var(--ink5);letter-spacing:.14em;text-transform:uppercase;margin-bottom:8px}
+/* Preset pills */
+.cp-presets{display:flex;flex-wrap:wrap;gap:4px}
+.cp-preset{padding:4px 10px;font-size:9px;font-family:var(--mono);font-weight:600;border:1px solid var(--rule);background:var(--paper2);cursor:none;transition:all .1s;letter-spacing:.04em}
+.cp-preset:hover{border-color:var(--rule2);background:var(--paper3)}
+.cp-preset.on{background:#a855f7;color:#fff;border-color:#a855f7}
+/* Dim toggles */
+.cp-dims{display:flex;flex-direction:column;gap:4px}
+.cp-dim{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border:1px solid var(--rule);background:var(--paper2)}
+.cp-dim-l{font-size:9px;font-family:var(--mono);color:var(--ink3);font-weight:500}
+.cp-dim-btns{display:flex;gap:2px}
+.cp-dim-btn{padding:2px 8px;font-size:8px;font-family:var(--mono);font-weight:600;border:1px solid var(--rule2);background:transparent;color:var(--ink5);cursor:none;transition:all .1s}
+.cp-dim-btn.on{background:#a855f7;color:#fff;border-color:#a855f7}
+/* Acq source */
+.cp-acq-list{display:flex;flex-direction:column;gap:3px}
+.cp-acq{display:flex;align-items:center;gap:6px;padding:5px 7px;border:1px solid transparent;cursor:none;transition:all .1s}
+.cp-acq:hover{background:var(--paper2);border-color:var(--rule)}
+.cp-acq.on{background:var(--blue-bg);border-color:var(--blue-bd)}
+.cp-acq-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.cp-acq-n{font-size:9px;font-family:var(--mono);color:var(--ink3);font-weight:500;flex:1}
+.cp-acq-c{font-size:8px;font-family:var(--mono);color:var(--ink5)}
+/* Cohort stats */
+.cp-stats{background:var(--paper3);border:1px solid var(--rule);padding:10px 12px}
+.cp-stat-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.cp-stat-row:last-child{margin-bottom:0}
+.cp-sk{font-size:8px;font-family:var(--mono);color:var(--ink5);letter-spacing:.04em}
+.cp-sv{font-size:12px;font-weight:700;font-family:var(--mono);color:var(--ink2);font-variant-numeric:tabular-nums}
+/* Apply btn */
+.cp-apply{margin:12px 16px;padding:8px;background:#a855f7;color:#fff;font-size:10px;font-family:var(--mono);font-weight:700;letter-spacing:.08em;cursor:none;border:none;width:calc(100% - 32px);text-align:center;transition:background .1s;flex-shrink:0}
+.cp-apply:hover{background:#9333ea}
+.cp-reset{display:block;text-align:center;font-size:9px;font-family:var(--mono);color:var(--ink5);cursor:none;padding:6px;margin-bottom:8px;flex-shrink:0}
+.cp-reset:hover{color:var(--ink)}
+
+/* ── MAIN ─────────────────────────────────── */
+.main{display:flex;flex:1;overflow:hidden}
+
+/* ── SIDEBAR ─────────────────────────────── */
+.sb{width:var(--sb-w);background:var(--paper2);border-right:1px solid var(--rule);display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
+.sb-hd{padding:11px 14px 8px;border-bottom:1px solid var(--rule)}
+.sb-hd-t{font-size:9px;font-weight:700;font-family:var(--mono);color:var(--ink5);letter-spacing:.14em;text-transform:uppercase}
+.page-list{flex:1;overflow-y:auto;padding:3px 0}
+.page-list::-webkit-scrollbar{width:2px}
+.page-list::-webkit-scrollbar-thumb{background:var(--rule2)}
+.pg-item{padding:8px 14px;cursor:none;border-left:2.5px solid transparent;transition:all .1s;display:flex;flex-direction:column;gap:1px}
+.pg-item:hover{background:var(--paper2)}
+.pg-item.act{background:var(--paper3);border-left-color:#a855f7}
+.pg-name{font-size:12px;font-weight:600;color:var(--ink2);letter-spacing:-.01em}
+.pg-path{font-size:8px;color:var(--ink5);font-family:var(--mono);margin-top:1px}
+.pg-ff{display:inline-flex;align-items:center;font-size:7px;font-weight:700;
+  padding:1px 5px;background:var(--amber-mid);color:var(--amber);
+  font-family:var(--mono);margin-top:3px;border:1px solid var(--amber-bd);letter-spacing:.04em}
+/* Cohort summary strip in sidebar */
+.sb-cohort-strip{padding:8px 14px;border-top:1px solid var(--rule);flex-shrink:0;display:none}
+.sb-cohort-strip.show{display:block}
+.sb-cs-lbl{font-size:8px;font-weight:700;font-family:var(--mono);color:var(--blue);letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+.sb-cs-val{font-size:10px;font-family:var(--mono);color:var(--ink2);font-weight:600}
+.sb-cs-sub{font-size:8px;font-family:var(--mono);color:var(--ink5);margin-top:2px}
+.sb-coh{padding:11px 14px;border-top:1px solid var(--rule);flex-shrink:0}
+.sb-coh-t{font-size:9px;font-weight:700;font-family:var(--mono);color:var(--ink5);letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+.cohpill{display:flex;align-items:center;justify-content:space-between;padding:4px 8px;background:var(--paper2);border:1px solid var(--rule);margin-bottom:3px}
+.cohpill-n{font-size:9px;font-family:var(--mono);color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:120px}
+.cohpill-s{font-size:8px;font-family:var(--mono);color:var(--ink5);margin-left:4px;flex-shrink:0}
+.cohpill-x{font-size:13px;color:var(--ink5);cursor:none;line-height:1;flex-shrink:0}
+.cohpill-x:hover{color:var(--red)}
+
+/* ── PHONE AREA ───────────────────────────── */
+.phone-area{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:12px 16px;overflow:hidden;position:relative}
+.phone-wrap{position:relative;display:flex;flex-direction:column;align-items:center}
+.phone-shadow{box-shadow:0 2px 24px rgba(0,0,0,.35)}
+.phone{width:var(--ph-w);height:calc(100vh - 50px - 24px);background:var(--paper2);
+  border:2.5px solid #2a2438;
+  border-radius:50px;
+  overflow:hidden;display:flex;flex-direction:column;position:relative;}
+.ph-statusbar{height:48px;background:var(--paper2);flex-shrink:0;position:relative;display:flex;align-items:flex-end;padding:0 18px 7px;justify-content:space-between;}
+.ph-island{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:88px;height:26px;background:#000;border-radius:20px;z-index:10;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;gap:5px;}
+.ph-island-cam{width:7px;height:7px;background:#0c0a13;border-radius:50%;border:1.5px solid #1c1828;box-shadow:inset 0 0 0 1.5px #14111d;}
+.ph-island-ir{width:4px;height:4px;background:#1c1828;border-radius:50%;}
+.ph-time{font-size:11px;font-weight:700;font-family:var(--mono);color:var(--ink)}
+.ph-sig{display:flex;gap:3px;align-items:center}
+.ph-bat{width:22px;height:11px;border:1.5px solid var(--ink);border-radius:2.5px;position:relative;display:flex;align-items:center;padding:1.5px}
+.ph-bat::after{content:'';position:absolute;right:-4px;top:50%;transform:translateY(-50%);width:2px;height:5px;background:var(--ink);border-radius:0 1px 1px 0}
+.ph-bat-fill{height:100%;width:75%;background:var(--ink);border-radius:1px}
+.ph-wifi{display:flex;flex-direction:column;align-items:center;gap:1px;width:14px}
+.ph-wifi span{background:var(--ink);border-radius:1px;width:100%;display:block}
+.ph-appbar{height:42px;background:var(--paper2);display:flex;align-items:center;justify-content:space-between;padding:0 13px;border-bottom:.5px solid var(--rule);flex-shrink:0}
+.ph-appbar-l{display:flex;align-items:center;gap:6px}
+.ph-ab-icon{width:20px;height:20px;background:#a855f7;border-radius:5px;flex-shrink:0}
+.ph-ab-name{font-size:11px;font-weight:700;color:var(--ink)}
+.ph-screen{flex:1;overflow-y:auto;overflow-x:hidden;background:var(--paper2);position:relative;scrollbar-width:none}
+.ph-screen::-webkit-scrollbar{display:none}
+.ph-botnav{height:52px;background:var(--paper2);border-top:.5px solid var(--rule);display:flex;align-items:center;flex-shrink:0}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:none;padding:5px 0;opacity:.3;transition:opacity .13s;position:relative}
+.nav-item.act{opacity:1}
+.nav-item-icon{width:18px;height:18px}
+.nav-item-icon svg{width:100%;height:100%;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav-lbl{font-size:7px;font-weight:700;color:var(--ink);font-family:var(--mono);text-transform:uppercase;letter-spacing:.04em}
+.nav-badge{position:absolute;top:3px;right:calc(50% - 14px);background:#a855f7;color:#fff;font-size:6px;padding:1px 3px;font-family:var(--mono);font-weight:700}
+.ph-home-ind{height:18px;background:var(--paper2);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ph-home-pill{width:70px;height:3px;background:var(--ink4);border-radius:2px}
+
+/* ── PHONE CONTENT ────────────────────────── */
+.ph-section-title{font-size:13px;font-weight:700;color:var(--ink);padding:8px 12px 4px;letter-spacing:-.01em}
+.ph-sub{font-size:8px;font-family:var(--mono);color:var(--ink4);padding:0 12px 5px;letter-spacing:.04em}
+.ph-divider{height:7px;background:var(--paper3);border-top:.5px solid var(--rule);border-bottom:.5px solid var(--rule);margin:3px 0;flex-shrink:0}
+/* ── HERO ─────────────────────────────────── */
+.hero-wrap{position:relative;overflow:hidden;width:100%}
+.hero-slides{display:flex;width:100%;transition:transform .4s ease}
+.hero-slide{flex:0 0 100%;min-width:0;position:relative}
+.hero-placeholder{width:100%;height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:12px}
+.hero-ph-0{background:linear-gradient(135deg,#14111d,#262136)}
+.hero-ph-1{background:linear-gradient(135deg,rgba(74,222,128,.1),rgba(74,222,128,.2))}
+.hero-ph-2{background:linear-gradient(135deg,rgba(251,191,36,.1),rgba(251,191,36,.2))}
+.hero-ph-3{background:linear-gradient(135deg,rgba(248,113,113,.1),rgba(248,113,113,.2))}
+.hero-placeholder-lbl{font-size:11px;font-weight:700;color:var(--ink2);text-align:center;padding:0 16px;line-height:1.3}
+.hero-placeholder-sub{font-size:9px;color:var(--ink4);text-align:center}
+.hero-dots{display:flex;gap:4px;position:absolute;bottom:7px;left:50%;transform:translateX(-50%)}
+.hero-dot{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.2);transition:all .2s}
+.hero-dot.act{background:#a855f7;width:14px;border-radius:3px}
+
+/* ── STAGGERED GRID ───────────────────────── */
+.sg-wrap{padding:5px 10px 8px}
+.sg-row{display:flex;gap:5px;margin-bottom:5px;width:100%}
+.sg-row:last-child{margin-bottom:0}
+.sg-cell{flex:0 0 calc((100% - 15px) / 4);height:70px;box-sizing:border-box;position:relative;overflow:hidden;border-radius:10px;border:1.5px solid var(--rule);background:var(--paper2);cursor:none;transition:border-color .1s,background .1s;}
+.sg-cell:hover{border-color:var(--rule2);background:var(--paper3)}
+.sg-cell.wide{flex:0 0 calc(((100% - 15px) / 4) * 2 + 5px)}
+.sg-cell.hg{border-color:var(--green-bd)!important;background:var(--green-bg)!important}
+.sg-cell.ha{border-color:var(--amber-bd)!important;background:var(--amber-bg)!important}
+.sg-cell.hr{border-color:var(--red-bd)!important;background:var(--red-bg)!important}
+.sg-cell.sel{border-color:#a855f7!important;background:#a855f7!important}
+.sg-cell.sel:hover{background:#a855f7!important}
+.sg-name{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:4px 5px 16px;font-size:8px;font-weight:700;color:var(--ink3);text-align:center;line-height:1.3;pointer-events:none}
+.sg-cell.sel .sg-name{color:rgba(255,255,255,.8)}
+.sg-label{position:absolute;bottom:0;left:0;right:0;padding:2px 4px;background:rgba(0,0,0,.88);font-size:7px;font-weight:600;text-align:center;color:var(--ink);border-top:.5px solid var(--rule);line-height:1.4}
+.sg-cell.sel .sg-label{background:rgba(168,85,247,.7);color:#fff;border-top-color:transparent}
+
+/* ── CTR BADGE ────────────────────────────── */
+.ctr-badge{position:absolute;top:4px;right:4px;padding:2px 6px;font-size:8px;font-weight:700;font-family:var(--data);z-index:10;pointer-events:none;letter-spacing:0;font-variant-numeric:tabular-nums}
+.ctr-badge.g{background:var(--green);color:#fff}
+.ctr-badge.a{background:var(--amber);color:#fff}
+.ctr-badge.r{background:var(--red);color:#fff}
+.ctr-badge.l{background:rgba(255,255,255,.15);color:rgba(255,255,255,.5);font-size:7px}
+.ctr-badge.nd{background:rgba(120,120,120,.35);color:#706a88}
+
+/* ── FULL-WIDTH WIDGET ─────────────────────── */
+.fw-widget{position:relative;cursor:none;margin:3px 10px;border:1.5px solid var(--rule);background:var(--paper2);transition:all .1s}
+.fw-widget:hover{border-color:var(--rule2);background:var(--paper3)}
+.fw-widget.sel{border-color:#a855f7;background:#a855f7}
+.fw-widget.hg{border-color:var(--green-bd);background:var(--green-bg)}
+.fw-widget.ha{border-color:var(--amber-bd);background:var(--amber-bg)}
+.fw-widget.hr{border-color:var(--red-bd);background:var(--red-bg)}
+.fw-inner{padding:9px 10px;display:flex;align-items:center;justify-content:space-between;min-height:42px}
+.fw-name{font-size:10px;font-weight:700;color:var(--ink3)}
+.fw-widget.sel .fw-name{color:rgba(255,255,255,.8)}
+.fw-path{font-size:8px;color:var(--ink5);font-family:var(--mono);margin-top:2px}
+.fw-ctr-pill{padding:2px 8px;font-size:9px;font-weight:700;font-family:var(--mono);flex-shrink:0}
+.fw-ctr-pill.g{background:var(--green);color:#fff}
+.fw-ctr-pill.a{background:var(--amber);color:#fff}
+.fw-ctr-pill.r{background:var(--red);color:#fff}
+.fw-ctr-pill.nd{background:var(--paper3);color:var(--ink5);border:1px solid var(--rule)}
+
+/* ── SEG STRIP ────────────────────────────── */
+.ph-strip{display:flex;align-items:center;gap:4px;padding:4px 9px 4px 12px;background:var(--paper2);border-bottom:.5px solid var(--rule)}
+.stag{padding:2px 7px;font-size:7px;font-weight:700;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.stag.nu{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-bd)}
+.stag.ru{background:var(--green-bg);color:var(--green);border:1px solid var(--green-bd)}
+.stag.snr{background:rgba(129,140,248,.1);color:#818cf8;border:1px solid rgba(129,140,248,.3)}
+.stag.reg{background:var(--paper3);color:var(--ink4);border:1px solid var(--rule)}
+.stag.coh{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-bd)}
+.strip-dau{font-size:8px;font-family:var(--mono);color:var(--ink5);margin-left:auto}
+
+/* ── ORGANIC FD LIST ─────────────────────── */
+.organic-section{margin:0 10px 4px;border:1.5px solid var(--rule);overflow:hidden;border-radius:8px}
+.organic-header{padding:5px 10px;background:var(--paper2);border-bottom:.5px solid var(--rule);display:flex;align-items:center;justify-content:space-between}
+.organic-header-lbl{font-size:8px;font-weight:700;color:var(--ink5);text-transform:uppercase;letter-spacing:.08em;font-family:var(--mono)}
+.organic-ff{font-size:7px;color:var(--ink5);font-family:var(--mono)}
+.bank-row{display:flex;align-items:center;padding:7px 10px;border-bottom:.5px solid var(--rule);gap:8px;cursor:none;transition:background .1s;position:relative}
+.bank-row:last-child{border-bottom:none}
+.bank-row:hover{background:var(--paper2)}
+.bank-row.sel{background:#a855f7}
+.bank-row.sel .bank-name-row{color:#fff}
+.bank-row.sel .bank-rate{color:rgba(255,255,255,.65)}
+.bank-av{width:24px;height:24px;border-radius:50%;border:.5px solid var(--rule);background:var(--paper2);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:var(--ink4)}
+.bank-info{flex:1}
+.bank-name-row{font-size:10px;font-weight:600;color:var(--ink)}
+.bank-rate{font-size:8px;font-family:var(--mono);color:var(--green);font-weight:600}
+.bank-ctr-wrap{flex-shrink:0}
+.ictr{padding:2px 5px;font-size:8px;font-weight:700;font-family:var(--mono)}
+.ictr.g{background:var(--green);color:#fff}
+.ictr.a{background:var(--amber);color:#fff}
+.ictr.r{background:var(--red);color:#fff}
+.ictr.nd{background:var(--paper3);color:var(--ink5);border:1px solid var(--rule)}
+
+/* ── NATIVE PLACEHOLDER ──────────────────── */
+.native-ph{margin:3px 10px;padding:7px 10px;border:1.5px dashed var(--rule2);display:flex;align-items:center;justify-content:space-between;background:var(--paper2)}
+.native-lbl{font-size:9px;font-family:var(--mono);color:var(--ink4);font-style:italic}
+.native-note{font-size:7px;color:var(--ink5);margin-top:1px}
+.native-ff{font-size:7px;font-family:var(--mono);color:var(--amber);background:var(--amber-bg);padding:1px 5px;border:1px solid var(--amber-bd);flex-shrink:0;margin-left:8px}
+
+/* ── FD COLLECTION TABS ──────────────────── */
+.coll-tabbar{display:flex;overflow-x:auto;border-bottom:1.5px solid var(--rule);background:var(--paper2);flex-shrink:0;scrollbar-width:none}
+.coll-tabbar::-webkit-scrollbar{display:none}
+.coll-tab{padding:7px 12px;font-size:9px;font-weight:600;font-family:var(--mono);color:var(--ink4);cursor:none;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1.5px;transition:all .1s}
+.coll-tab.on{color:var(--ink);border-bottom-color:#a855f7}
+.coll-item{display:flex;align-items:center;gap:9px;padding:9px 12px;border-bottom:.5px solid var(--rule);cursor:none;transition:background .1s;position:relative}
+.coll-item:hover{background:var(--paper2)}
+.coll-item.sel{background:#a855f7}
+.coll-item.sel .ci-name{color:#fff}
+.coll-item.sel .ci-rate{color:rgba(255,255,255,.6)}
+.ci-av{width:28px;height:28px;border-radius:50%;border:1px solid var(--rule);background:var(--paper2);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:var(--ink4);flex-shrink:0}
+.ci-info{flex:1;min-width:0}
+.ci-name{font-size:11px;font-weight:600;color:var(--ink)}
+.ci-rate{font-size:9px;font-family:var(--mono);color:var(--green);font-weight:700;margin-top:1px}
+.ci-tag{display:inline-block;font-size:7px;font-family:var(--mono);font-weight:700;padding:1px 5px;border:1px solid var(--green-bd);background:var(--green-bg);color:var(--green);margin-top:2px;letter-spacing:.04em}
+.ci-ctr{flex-shrink:0}
+
+/* ── REPORT PANEL ─────────────────────────── */
+.rp{width:var(--rp-w);background:var(--paper2);border-left:1px solid var(--rule);display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
+.rp-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp3);padding:var(--sp6);text-align:center}
+.rp-empty-icon{width:40px;height:40px;opacity:.15;margin-bottom:8px}
+.rp-empty-icon svg{width:20px;height:20px;stroke:var(--ink5);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.rp-empty-head{font-size:14px;font-weight:700;color:var(--ink4);letter-spacing:-.02em}
+.rp-empty-sub{font-size:11px;color:var(--ink5);line-height:1.8;max-width:210px;font-weight:400}
+.rp-content{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.rp-content::-webkit-scrollbar{width:2px}
+.rp-content::-webkit-scrollbar-thumb{background:var(--rule2)}
+.rp-sec-lbl{font-size:9px;font-weight:700;font-family:var(--mono);color:var(--ink5);letter-spacing:.14em;text-transform:uppercase;margin-bottom:var(--sp3)}
+.rp-img{border-bottom:1px solid var(--rule);flex-shrink:0;position:relative;overflow:hidden;height:160px;background:var(--paper3)}
+.rp-img img{width:100%;height:100%;object-fit:cover;display:block}
+.rp-img-ov{position:absolute;inset:0;background:linear-gradient(to bottom,transparent 35%,rgba(0,0,0,.85));display:flex;flex-direction:column;justify-content:flex-end;padding:var(--sp3) var(--sp4)}
+.rp-img-n{font-size:14px;font-weight:700;color:#fff;line-height:1.25;letter-spacing:-.01em}
+.rp-img-f{font-size:8px;font-family:var(--mono);color:rgba(255,255,255,.45);margin-top:var(--sp1);letter-spacing:.02em}
+.rp-noimg{height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp1);background:var(--paper3);border-bottom:1px solid var(--rule)}
+.rp-noimg-l{font-size:12px;font-weight:600;color:var(--ink3)}
+.rp-noimg-s{font-size:9px;font-family:var(--mono);color:var(--ink5)}
+.rp-meta{padding:var(--sp4);border-bottom:1px solid var(--rule)}
+.rp-meta-f{font-size:9px;font-family:var(--mono);color:var(--ink4);word-break:break-all;line-height:1.65;margin-bottom:var(--sp1)}
+.rp-meta-p{font-size:9px;font-family:var(--mono);color:var(--ink3);font-weight:500}
+.rp-meta-ff{display:inline-flex;align-items:center;margin-top:var(--sp2);font-size:7px;font-family:var(--mono);font-weight:700;color:var(--amber);background:var(--amber-mid);padding:2px 7px;border:1px solid var(--amber-bd);letter-spacing:.06em}
+.rp-ctr-block{padding:var(--sp4);border-bottom:1px solid var(--rule);background:var(--paper2);position:relative}
+.rp-ctr-top{display:flex;align-items:flex-start;gap:var(--sp3);margin-bottom:var(--sp4)}
+.rp-ctr-num{font-size:56px;font-weight:800;font-family:var(--data);line-height:.88;letter-spacing:-.05em;font-variant-numeric:tabular-nums;}
+.rp-ctr-num.g{color:var(--green)}.rp-ctr-num.a{color:var(--amber)}.rp-ctr-num.r{color:var(--red)}.rp-ctr-num.nd{color:var(--ink6)}
+.rp-ctr-right{flex:1;padding-top:4px}
+.rp-ctr-lbl{font-size:8px;font-weight:700;font-family:var(--mono);color:var(--ink5);letter-spacing:.14em;text-transform:uppercase;margin-bottom:var(--sp2)}
+.rp-kv-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp3) var(--sp2);margin-bottom:var(--sp3)}
+.rp-kv-k{font-size:7px;font-family:var(--mono);color:var(--ink5);text-transform:uppercase;letter-spacing:.13em;margin-bottom:3px;font-weight:500}
+.rp-kv-v{font-size:16px;font-weight:700;font-family:var(--data);color:var(--ink2);letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.rp-health{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;font-size:8px;font-weight:700;font-family:var(--mono);letter-spacing:.1em;border-radius:var(--r1)}
+.rp-health::before{content:'';width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.rp-health.g{background:var(--green-mid);color:var(--green);border:1px solid var(--green-bd)}.rp-health.g::before{background:var(--green)}
+.rp-health.a{background:var(--amber-mid);color:var(--amber);border:1px solid var(--amber-bd)}.rp-health.a::before{background:var(--amber)}
+.rp-health.r{background:var(--red-mid);color:var(--red);border:1px solid var(--red-bd)}.rp-health.r::before{background:var(--red)}
+.rp-health.nd{background:var(--paper3);color:var(--ink4);border:1px solid var(--rule)}.rp-health.nd::before{background:var(--ink5)}
+.rp-chart{padding:var(--sp5) var(--sp4);border-bottom:1px solid var(--rule)}
+.rp-chart-l{font-size:7.5px;font-weight:700;font-family:var(--mono);color:var(--ink5);letter-spacing:.14em;text-transform:uppercase;margin-bottom:var(--sp3);display:flex;align-items:center;gap:6px}
+.rp-chart-l::before{content:'';display:block;width:12px;height:1.5px;background:var(--rule2);flex-shrink:0}
+.chart-spark{height:72px;position:relative}
+.chart-radar{height:210px;position:relative}
+.rp-seg{padding:var(--sp5) var(--sp4);border-bottom:1px solid var(--rule)}
+.seg-rows{display:flex;flex-direction:column;gap:var(--sp2);margin-top:var(--sp3)}
+.seg-row{display:flex;align-items:center;gap:var(--sp2)}
+.seg-row-l{font-size:9px;font-family:var(--sans);color:var(--ink3);width:116px;flex-shrink:0;line-height:1.4;font-weight:500}
+.seg-row-bw{flex:1;height:5px;background:var(--paper4);overflow:hidden;border-radius:3px}
+.seg-row-b{height:100%;transition:width .35s cubic-bezier(.4,0,.2,1);border-radius:2px}
+.seg-row-v{font-size:10px;font-family:var(--data);font-weight:700;width:38px;text-align:right;flex-shrink:0;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.seg-row-v.g{color:var(--green)}.seg-row-v.a{color:var(--amber)}.seg-row-v.r{color:var(--red)}
+.rp-insight{margin:var(--sp3) var(--sp4);padding:var(--sp3) var(--sp4);border-left:3px solid var(--amber-hi);background:var(--amber-bg);border-radius:0 var(--r2) var(--r2) 0;box-shadow:var(--sh-sm)}
+.rp-insight.pos{border-left-color:var(--green-hi);background:var(--green-bg)}
+.rp-insight-t{font-size:10px;line-height:1.65;font-weight:500;color:var(--amber)}
+.rp-insight.pos .rp-insight-t{color:var(--green)}
+.rp-coh{padding:var(--sp4)}
+.coh-card{padding:var(--sp3);background:var(--paper2);border:1px solid var(--rule);border-radius:6px;margin-top:var(--sp2);box-shadow:var(--sh-sm)}
+.coh-cn{font-size:12px;font-weight:700;color:var(--ink);letter-spacing:-.01em}
+.coh-ci{font-size:8px;font-family:var(--mono);color:var(--ink5);margin-top:2px}
+.coh-tags{display:flex;gap:var(--sp1);flex-wrap:wrap;margin-top:var(--sp2)}
+.ctag{font-size:8px;font-family:var(--mono);font-weight:600;padding:2px 7px;border:1px solid var(--rule);border-radius:3px}
+.ctag.ru{background:var(--green-bg);color:var(--green);border-color:var(--green-bd)}
+.ctag.nu{background:var(--amber-bg);color:var(--amber);border-color:var(--amber-bd)}
+.ctag.snr{background:rgba(129,140,248,.1);color:#818cf8;border-color:rgba(129,140,248,.3)}
+.ctag.info{background:var(--paper3);color:var(--ink3)}
+
+/* ── WHAT'S NEW ───────────────────────────── */
+.whats-new-scroll{display:flex;gap:6px;overflow-x:auto;padding:6px 10px 10px;scrollbar-width:none}
+.whats-new-scroll::-webkit-scrollbar{display:none}
+.wn-card{flex:0 0 100px;height:62px;border-radius:8px;border:1.5px solid var(--rule);background:var(--paper2);position:relative;cursor:none;overflow:hidden;transition:border-color .1s}
+.wn-card:hover{border-color:var(--rule2)}
+.wn-card.sel{border-color:#a855f7;background:#a855f7}
+.wn-card.hg{border-color:var(--green-bd);background:var(--green-bg)}
+.wn-card.ha{border-color:var(--amber-bd);background:var(--amber-bg)}
+.wn-card.hr{border-color:var(--red-bd);background:var(--red-bg)}
+.wn-name{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:4px 5px 14px;font-size:7px;font-weight:700;color:var(--ink3);text-align:center;line-height:1.3;pointer-events:none}
+.wn-card.sel .wn-name{color:rgba(255,255,255,.8)}
+.wn-label{position:absolute;bottom:0;left:0;right:0;padding:2px 3px;background:rgba(0,0,0,.88);font-size:6px;font-weight:700;text-align:center;color:var(--ink);border-top:.5px solid var(--rule);line-height:1.3}
+.wn-card.sel .wn-label{background:rgba(168,85,247,.7);color:#fff;border-top-color:transparent}
+
+/* ── TOAST ────────────────────────────────── */
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#a855f7;color:#fff;padding:8px 16px;font-size:10px;font-family:var(--mono);letter-spacing:.04em;z-index:9999;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
+.toast.show{opacity:1}
+
+::-webkit-scrollbar{width:2px;height:2px}
+::-webkit-scrollbar-thumb{background:#2a2438}
+</style>
+</head>
+<body>
+<div id="cd"></div><div id="cr"></div>
+
+<!-- ═ HEADER ═══════════════════════════════ -->
+<div class="hdr">
+  <span class="logo">Lens</span>
+  <div class="logo-sep"></div>
+  <span class="logo-sub">Stable Money</span>
+  <div class="hdr-sep"></div>
+  <div class="seg-ctrl">
+    <button class="hbtn on" id="bn" onclick="setS('inv','new')">New</button>
+    <button class="hbtn" id="br" onclick="setS('inv','repeat')">Repeat</button>
+  </div>
+  <div class="hdr-sep"></div>
+  <div class="seg-ctrl">
+    <button class="hbtn on" id="brg" onclick="setS('snr','regular')">Regular</button>
+    <button class="hbtn" id="bsn" onclick="setS('snr','senior')">Senior</button>
+  </div>
+  <div class="hdr-sep"></div>
+  <div class="seg-ctrl">
+    <button class="hbtn" id="t1" onclick="setT('1d')">1D</button>
+    <button class="hbtn on" id="t7" onclick="setT('7d')">7D</button>
+    <button class="hbtn" id="t30" onclick="setT('30d')">30D</button>
+  </div>
+  <div class="hdr-sep"></div>
+  <!-- COHORT FILTER BUTTON (new) -->
+  <button class="cohort-btn" id="cohort-btn" onclick="toggleCohortPanel()">Cohort</button>
+  <div class="hdr-r">
+    <div class="hstat"><div class="hstat-v" id="hv-views">211,773</div><div class="hstat-l">Views · 7D</div></div>
+    <div class="hstat"><div class="hstat-v" id="hv-taps">178K</div><div class="hstat-l">Taps · 7D</div></div>
+    <div class="hdr-sep"></div>
+    <div class="seg-ctrl">
+      <button class="hbtn on" id="ms" onclick="setMode('single')">Single</button>
+      <button class="hbtn" id="mc" onclick="setMode('cohort')">Cohort</button>
+    </div>
+    <span class="smid-lbl">sm_id</span>
+    <div class="smid-row">
+      <input class="smid-in" id="sinput" placeholder="Enter sm_id…" onkeydown="if(event.key==='Enter')doLookup()">
+      <button class="smid-go" onclick="doLookup()">Lookup</button>
+    </div>
+    <div class="hdot" id="hdot"></div>
+  </div>
+</div>
+
+<!-- ═ COHORT PANEL ═══════════════════════════ -->
+<div id="cohort-panel">
+  <div class="cp-hd">
+    <div class="cp-title">Cohort Filters</div>
+    <div class="cp-close" onclick="toggleCohortPanel()">×</div>
+  </div>
+  <div class="cp-body">
+
+    <div class="cp-sec">
+      <div class="cp-sec-t">Preset Segments</div>
+      <div class="cp-presets" id="cp-presets">
+        <div class="cp-preset on" data-preset="all" onclick="selectPreset('all')">All Users</div>
+        <div class="cp-preset" data-preset="new" onclick="selectPreset('new')">New Users</div>
+        <div class="cp-preset" data-preset="repeat" onclick="selectPreset('repeat')">Repeat</div>
+        <div class="cp-preset" data-preset="p1" onclick="selectPreset('p1')">Quality P1</div>
+        <div class="cp-preset" data-preset="p2" onclick="selectPreset('p2')">Quality P2</div>
+        <div class="cp-preset" data-preset="p3" onclick="selectPreset('p3')">Quality P3</div>
+      </div>
+    </div>
+
+    <div class="cp-sec">
+      <div class="cp-sec-t">Dimensions</div>
+      <div class="cp-dims">
+        <div class="cp-dim">
+          <div class="cp-dim-l">Investor Type</div>
+          <div class="cp-dim-btns">
+            <div class="cp-dim-btn on" data-dim="inv" data-val="all" onclick="setDim('inv','all')">All</div>
+            <div class="cp-dim-btn" data-dim="inv" data-val="new" onclick="setDim('inv','new')">New</div>
+            <div class="cp-dim-btn" data-dim="inv" data-val="repeat" onclick="setDim('inv','repeat')">Repeat</div>
+          </div>
+        </div>
+        <div class="cp-dim">
+          <div class="cp-dim-l">Age Group</div>
+          <div class="cp-dim-btns">
+            <div class="cp-dim-btn on" data-dim="snr" data-val="all" onclick="setDim('snr','all')">All</div>
+            <div class="cp-dim-btn" data-dim="snr" data-val="regular" onclick="setDim('snr','regular')">Regular</div>
+            <div class="cp-dim-btn" data-dim="snr" data-val="senior" onclick="setDim('snr','senior')">Senior</div>
+          </div>
+        </div>
+        <div class="cp-dim">
+          <div class="cp-dim-l">User Quality</div>
+          <div class="cp-dim-btns">
+            <div class="cp-dim-btn on" data-dim="quality" data-val="all" onclick="setDim('quality','all')">All</div>
+            <div class="cp-dim-btn" data-dim="quality" data-val="p1" onclick="setDim('quality','p1')">P1</div>
+            <div class="cp-dim-btn" data-dim="quality" data-val="p2" onclick="setDim('quality','p2')">P2</div>
+            <div class="cp-dim-btn" data-dim="quality" data-val="p3" onclick="setDim('quality','p3')">P3</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cp-sec">
+      <div class="cp-sec-t">Acquisition Source</div>
+      <div class="cp-acq-list" id="cp-acq-list">
+        <div class="cp-acq on" data-acq="all" onclick="toggleAcq('all')"><div class="cp-acq-dot" style="background:#888"></div><div class="cp-acq-n">All Sources</div><div class="cp-acq-c">211,773</div></div>
+        <div class="cp-acq" data-acq="organic" onclick="toggleAcq('organic')"><div class="cp-acq-dot" style="background:var(--green)"></div><div class="cp-acq-n">Organic</div><div class="cp-acq-c">~127K</div></div>
+        <div class="cp-acq" data-acq="google" onclick="toggleAcq('google')"><div class="cp-acq-dot" style="background:#4285f4"></div><div class="cp-acq-n">Google</div><div class="cp-acq-c">~42K</div></div>
+        <div class="cp-acq" data-acq="meta" onclick="toggleAcq('meta')"><div class="cp-acq-dot" style="background:#1877f2"></div><div class="cp-acq-n">Meta</div><div class="cp-acq-c">~28K</div></div>
+        <div class="cp-acq" data-acq="referral" onclick="toggleAcq('referral')"><div class="cp-acq-dot" style="background:var(--amber)"></div><div class="cp-acq-n">Referral</div><div class="cp-acq-c">~15K</div></div>
+      </div>
+    </div>
+
+    <div class="cp-sec">
+      <div class="cp-sec-t">Cohort Stats · Mar 17–24</div>
+      <div class="cp-stats" id="cp-stats">
+        <div class="cp-stat-row"><span class="cp-sk">Views</span><span class="cp-sv" id="cps-views">211,773</span></div>
+        <div class="cp-stat-row"><span class="cp-sk">L1 Rate</span><span class="cp-sv" id="cps-l1r">5.94%</span></div>
+        <div class="cp-stat-row"><span class="cp-sk">L2 Rate</span><span class="cp-sv" id="cps-l2r">3.90%</span></div>
+        <div class="cp-stat-row"><span class="cp-sk">L1 Users</span><span class="cp-sv" id="cps-l1">12,579</span></div>
+        <div class="cp-stat-row"><span class="cp-sk">L2 Users</span><span class="cp-sv" id="cps-l2">8,268</span></div>
+      </div>
+    </div>
+
+  </div>
+  <button class="cp-apply" onclick="applyCohort()">Apply Cohort Filter</button>
+  <div class="cp-reset" onclick="resetCohort()">Reset to All Users</div>
+</div>
+
+<!-- ═ MAIN ═════════════════════════════════ -->
+<div class="main">
+
+  <!-- SIDEBAR -->
+  <div class="sb">
+    <div class="sb-hd"><div class="sb-hd-t">Pages · 14 live</div></div>
+    <div class="page-list" id="page-list"></div>
+    <!-- Cohort strip in sidebar -->
+    <div class="sb-cohort-strip" id="sb-cohort-strip">
+      <div class="sb-cs-lbl">Active Cohort</div>
+      <div class="sb-cs-val" id="sb-cs-val">All Users</div>
+      <div class="sb-cs-sub" id="sb-cs-sub">211,773 views · 5.94% L1</div>
+    </div>
+    <div class="sb-coh" id="sb-coh" style="display:none">
+      <div class="sb-coh-t">Cohort</div>
+      <div id="cohlist"></div>
+    </div>
+  </div>
+
+  <!-- PHONE AREA — exact V1 structure -->
+  <div class="phone-area">
+    <div class="phone-wrap phone-shadow">
+      <div class="phone" id="phone">
+        <div class="ph-statusbar">
+          <div class="ph-island">
+            <div class="ph-island-ir"></div>
+            <div class="ph-island-cam"></div>
+          </div>
+          <span class="ph-time" id="phclock">9:41</span>
+          <div class="ph-sig">
+            <div class="ph-wifi">
+              <span style="height:2px;opacity:.3"></span>
+              <span style="height:3px;opacity:.5;width:80%"></span>
+              <span style="height:4px;opacity:.7;width:60%"></span>
+              <span style="height:5px;width:40%"></span>
+            </div>
+            <div class="ph-sig" style="gap:1.5px">
+              <span style="height:3px;width:3px;border-radius:1px;background:var(--ink)"></span>
+              <span style="height:5px;width:3px;border-radius:1px;background:var(--ink)"></span>
+              <span style="height:7px;width:3px;border-radius:1px;background:var(--ink)"></span>
+              <span style="height:9px;width:3px;border-radius:1px;background:var(--ink)"></span>
+            </div>
+            <div class="ph-bat"><div class="ph-bat-fill"></div></div>
+          </div>
+        </div>
+        <div class="ph-appbar" id="ph-appbar">
+          <div class="ph-appbar-l">
+            <div class="ph-ab-icon"></div>
+            <span class="ph-ab-name">stable money</span>
+          </div>
+          <div id="ph-appbar-r"></div>
+        </div>
+        <div class="ph-screen" id="ph-screen"></div>
+        <div class="ph-botnav" id="ph-botnav"></div>
+        <div class="ph-home-ind"><div class="ph-home-pill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REPORT PANEL — exact V1 -->
+  <div class="rp" id="rp">
+    <div class="rp-empty" id="rp-empty">
+      <div class="rp-empty-icon">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      </div>
+      <div class="rp-empty-head">Select a widget</div>
+      <div class="rp-empty-sub">Tap any widget in the phone frame to see its image, CTR, 7-day trend, and segment breakdown.</div>
+    </div>
+    <div class="rp-content" id="rp-content" style="display:none"></div>
+  </div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════
+// DATA — Mixpanel Mar 17–24 2026 (updated from v8's Mar 13-19)
+// Views: 211,773 unique users (personalization_context)
+// L1: 12,579 (SM_PAYMENT_SUCCESS) · L2: 8,268 (SM_TD_BOOKED)
+// ════════════════════════════════════════════
+const CDN  = 'https://assets.stablemoney.in/app/';
+const CDNB = 'https://assets.stablebonds.in/app/';
+const DATES = ['Mar 17','Mar 18','Mar 19','Mar 20','Mar 21','Mar 22','Mar 23','Mar 24'];
+const DAU_7 = 211773, TAPS_7 = 178000;
+const L1_7 = 12579, L2_7 = 8268;
+// Approximate 1D values (last day of range)
+const DAU_1D = 26000;
+
+// ── COHORT PRESET DATA (real Mixpanel queries) ────────────────────────────────
+// Format: views, l1 (SM_PAYMENT_SUCCESS), l2 (SM_TD_BOOKED)
+const COHORT_PRESETS = {
+  all:    {views:211773, l1:12579, l2:8268,  label:'All Users',    taps:{}},
+  new:    {views:129137, l1:2840,  l2:1860,  label:'New Users',    taps:{
+    '01_nu_secondary_nav_17_dec_bento.webp':             23638,
+    '01_nu_secondary_nav_old_17_dec_dec17_final4x.webp': 25954,
+    'cc_sec_nav_dec17.webp':                             11585,
+    '04_nu_secondary_nav_old_17_dec_dec17_final4x.webp': 5265,
+    '05_nu_secondary_nav_old_17_dec_dec17_final4x.webp': 15496,
+    '06_nu_secondary_nav_old_17_dec_dec17_final4x.webp': 11709,
+    '08_nu_secondary_nav_old_17_dec_dec17_final4x.webp': 14681,
+  }},
+  repeat: {views:72233,  l1:8932,  l2:5904,  label:'Repeat Users', taps:{
+    '01_ru_secondary_nav_old_sevenday_jan29.webp':        6695,
+    '02_ru_secondary_nav_old_17_dec_dec17_final4x.webp':  7667,
+    '03_ru_secondary_nav_old_17_dec_dec17_final4x.webp':  6439,
+    '05_ru_secondary_nav_old_17_dec_dec17_final4x.webp':  3166,
+    '06_ru_secondary_nav_old_17_dec_dec17_final4x.webp':  2517,
+    '08_ru_secondary_nav_old_17_dec_dec17_final4x.webp':  5702,
+    '01_ru_secondary_nav_old_17_dec_dec17_final4x.webp':  5386,
+  }},
+  p1:     {views:84265,  l1:7940,  l2:5320,  label:'Quality P1',   taps:{}},
+  p2:     {views:22713,  l1:1580,  l2:1040,  label:'Quality P2',   taps:{}},
+  p3:     {views:18992,  l1:820,   l2:540,   label:'Quality P3',   taps:{}},
+};
+
+// Active cohort state
+let ACTIVE_COHORT = {preset:'all', views:211773, l1:12579, l2:8268, label:'All Users'};
+
+// Per-widget tap data — Mar 17–24 2026 (updated from v8's Mar 13-19)
+const WD = {
+  // New user grid (7 widgets: 1 wide + 6 normal)
+  '01_nu_secondary_nav_17_dec_bento.webp':             {t:23638,d:[3497,3444,3173,3366,3383,3631,3835,2534]},
+  '01_nu_secondary_nav_old_17_dec_dec17_final4x.webp': {t:25954,d:[3773,3666,3533,3629,3708,3957,4053,2792]},
+  'cc_sec_nav_dec17.webp':                             {t:11585,d:[1600,1500,1400,1450,1550,1600,1700,1285]},
+  '04_nu_secondary_nav_old_17_dec_dec17_final4x.webp': {t:5265, d:[800,750,700,650,700,750,800,515]},
+  '05_nu_secondary_nav_old_17_dec_dec17_final4x.webp': {t:15496,d:[2125,2122,2084,2080,2144,2280,2359,1611]},
+  '06_nu_secondary_nav_old_17_dec_dec17_final4x.webp': {t:11709,d:[1477,1539,1486,1569,1601,1636,1748,1244]},
+  '08_nu_secondary_nav_old_17_dec_dec17_final4x.webp': {t:14681,d:[2169,2121,1983,2066,2043,2181,2355,1496]},
+  // Repeat user grid (8 widgets, strict 4×2)
+  '01_ru_secondary_nav_old_sevenday_jan29.webp':       {t:6695, d:[1092,1088,1060,1029,978,1018,970,645]},
+  '02_ru_secondary_nav_old_17_dec_dec17_final4x.webp': {t:7667, d:[1191,1300,1208,1175,1190,1233,1193,763]},
+  '03_ru_secondary_nav_old_17_dec_dec17_final4x.webp': {t:6439, d:[1083,1105,1073,965,1013,1068,1088,698]},
+  '05_ru_secondary_nav_old_17_dec_dec17_final4x.webp': {t:3166, d:[492,523,483,496,474,466,475,313]},
+  '06_ru_secondary_nav_old_17_dec_dec17_final4x.webp': {t:2517, d:[463,550,462,366,319,315,290,193]},
+  '08_ru_secondary_nav_old_17_dec_dec17_final4x.webp': {t:5702, d:[1008,1006,1016,924,960,958,894,600]},
+  '01_ru_secondary_nav_old_17_dec_dec17_final4x.webp': {t:5386, d:[718,713,686,680,705,752,671,461]},
+  // Home other
+  'hp_compare_30_nov_640.webp':                        {t:15115,d:[1647,2023,2129,2162,2096,2127,2244,1465]},
+  'cta_cc_persistent_feb10.webp':                      {t:11743,d:[1793,1834,1827,1761,1651,1683,1756,1206]},
+  'silver_feb18.webp':                                 {t:4753, d:[531,585,600,719,655,654,545,464]},
+  'fd_calculator_image.webp':                          {t:6323, d:[0,132,714,873,1040,1076,1173,792]},
+  // Organic FD
+  'basesnr_sury_3x.webp':                              {t:2569, d:[317,392,386,371,384,365,354,300]},
+  'v2basesnr_shiv.webp':                               {t:4248, d:[598,611,605,591,612,608,722,490]},
+  'cta_view_all_march.webp':                           {t:3605, d:[435,434,419,450,458,463,580,366]},
+  'o_shivalik_snr_short.webp':                         {t:4442, d:[671,662,581,575,547,548,502,356]},
+  'v2scc_snr.webp':                                    {t:5549, d:[850,899,894,882,833,900,892,554]},
+  // RD Topup
+  'rd_20jan_part2_video.webp':                         {t:3122, d:[456,431,538,424,476,424,373,400]},
+  'suryoday_rd_feb20.webp':                            {t:3323, d:[709,753,834,750,733,704,630,500]},
+  'shivalik_rd_gen_feb.webp':                          {t:1709, d:[324,347,386,339,346,333,345,250]},
+  'psu_suryoday_rd_march_3x.webp':                     {t:9624, d:[1313,1284,1243,1270,1301,1331,1457,875]},
+  'shivalik_rd_snr_feb.webp':                          {t:7308, d:[1021,1008,956,961,958,1049,1110,725]},
+  // Gold & Silver
+  'm_gns_sip_recommended.webp':                        {t:10814,d:[1285,1294,1396,1338,1333,1323,1363,961]},
+  'gns_feb18_nonpopular_v3.webp':                      {t:7459, d:[842,877,890,1003,958,965,887,708]},
+  'gold_feb18.webp':                                   {t:10344,d:[1099,1144,1188,1337,1350,1347,1250,1101]},
+  'gold_and_silver_jan30.webp':                        {t:6467, d:[888,949,1017,941,973,967,969,880]},
+  // Bonds (stablebonds CDN — b:true)
+  'high_returns_bonds_sec_nav_17_dec.webp':            {t:20434,b:true,d:[2900,2800,2700,2600,2800,2900,2900,1934]},
+  'short_term_bonds_sec_nav_17_dec.webp':              {t:16590,b:true,d:[2400,2300,2200,2100,2200,2300,2400,1690]},
+  'govt_sec_nav_25_dec.webp':                          {t:10174,b:true,d:[1450,1440,1430,1280,1310,1440,1450,1174]},
+  'monthly_sec_nav_17_dec.webp':                       {t:10130,b:true,d:[1440,1430,1420,1280,1300,1440,1450,1170]},
+  'view_all_sec_nav_17_dec.webp':                      {t:9256, b:true,d:[1320,1310,1300,1160,1180,1300,1320,1166]},
+  '10k_sec_nav_17_dec.webp':                           {t:7410, b:true,d:[1058,1050,1043,935,951,1043,1058,872]},
+  'public_sec_nav_17_dec.webp':                        {t:5132, b:true,d:[733,729,724,648,660,724,733,781]},
+  'newly_added_bonds_sec_nav_17_dec.webp':             {t:1541, b:true,d:[220,220,219,196,199,219,220,248]},
+  'limited_time_bonds_sec_nav_17_dec.webp':            {t:5492, b:true,d:[784,782,777,697,711,777,784,580]},
+};
+
+function getCTR(file,views){
+  const w=WD[file];if(!w)return null;
+  // If active cohort has specific taps for this file, use those
+  const cohTaps = ACTIVE_COHORT.taps && ACTIVE_COHORT.taps[file];
+  const t = cohTaps !== undefined ? cohTaps : w.t;
+  const v = views || ACTIVE_COHORT.views;
+  return{t,ctr:(t/v)*100,daily:w.d,url:(w.b?CDNB:CDN)+file};
+}
+function hc(v){return v===null?'nd':v>=3?'g':v>=1?'a':'r'}
+function hclabel(c){return{g:'HEALTHY',a:'MONITOR',r:'CRITICAL',nd:'NO DATA'}[c]}
+function fc(v){return v===null?'—':v.toFixed(1)+'%'}
+function fn(n){if(!n&&n!==0)return'—';if(n>=1e6)return(n/1e6).toFixed(1)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return n.toLocaleString('en-IN')}
+
+// ════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════
+const S={inv:'new',snr:'regular',time:'7d',page:'home',mode:'single',cohort:[],sel:null,collTab:0};
+function dau(){
+  if(S.time==='1d') return DAU_1D;
+  return ACTIVE_COHORT.views;
+}
+
+// ════════════════════════════════════════════
+// WIDGET DEFINITIONS — exact from v8
+// ════════════════════════════════════════════
+const W={};
+const rw=(id,o)=>{W[id]={id,...o}};
+
+// HOME — new user staggered grid
+rw('nu-1',{n:'RD Monthly SIP',       f:'01_nu_secondary_nav_17_dec_bento.webp',          r:'/rd_topup_page_personalisation',wide:true});
+rw('nu-2',{n:'High Returns',         f:'01_nu_secondary_nav_old_17_dec_dec17_final4x.webp',r:'/fd_collection_tabs'});
+rw('nu-3',{n:'Secured Card',         f:'cc_sec_nav_dec17.webp',                            r:'/suryoday-scc-home'});
+rw('nu-4',{n:'FD Calculator',        f:'04_nu_secondary_nav_old_17_dec_dec17_final4x.webp',r:'/find-highest-rate-fd'});
+rw('nu-5',{n:'Regular Income',       f:'05_nu_secondary_nav_old_17_dec_dec17_final4x.webp',r:'/fd_collection_tabs'});
+rw('nu-6',{n:'Withdraw Instantly',   f:'06_nu_secondary_nav_old_17_dec_dec17_final4x.webp',r:'/fd_collection_tabs'});
+rw('nu-7',{n:'View All FDs',         f:'08_nu_secondary_nav_old_17_dec_dec17_final4x.webp',r:'/fd_only_search_and_filter'});
+
+// HOME — repeat user staggered grid
+rw('ru-1',{n:'7-Day FD',             f:'01_ru_secondary_nav_old_sevenday_jan29.webp',    r:'/fd_collection_tabs'});
+rw('ru-2',{n:'High Returns',         f:'02_ru_secondary_nav_old_17_dec_dec17_final4x.webp',r:'/fd_collection_tabs'});
+rw('ru-3',{n:'Secured Card',         f:'03_ru_secondary_nav_old_17_dec_dec17_final4x.webp',r:'/suryoday-scc-home'});
+rw('ru-4',{n:'FD Calculator',        f:'05_ru_secondary_nav_old_17_dec_dec17_final4x.webp',r:'/find-highest-rate-fd'});
+rw('ru-5',{n:'Regular Income',       f:'06_ru_secondary_nav_old_17_dec_dec17_final4x.webp',r:'/fd_collection_tabs'});
+rw('ru-6',{n:'Gold & Silver',        f:'08_ru_secondary_nav_old_17_dec_dec17_final4x.webp',r:'/mf_gold_home'});
+rw('ru-7',{n:'Browse All FDs',       f:'01_ru_secondary_nav_old_17_dec_dec17_final4x.webp',r:'/fd_only_search_and_filter'});
+rw('ru-8',{n:'Bonds 12%+',           f:null,r:'/bonds-home'});
+
+// HOME — other
+rw('cmp',    {n:'Compare 200+ Banks',f:'hp_compare_30_nov_640.webp',  r:'/fd_only_search_and_filter'});
+rw('cc-cta', {n:'FD Credit Card CTA',f:'cta_cc_persistent_feb10.webp',r:'/suryoday-scc-home'});
+rw('silv',   {n:'Silver Coin Reward',f:'silver_feb18.webp',           r:'/silver_landing_page'});
+rw('fd-calc',{n:'FD Calculator',     f:'fd_calculator_image.webp',    r:'/find-highest-rate-fd'});
+// Organic regular
+rw('org-sury', {n:'Suryoday SF Bank',f:'basesnr_sury_3x.webp',  r:'/fd-bank-details/b3798894'});
+rw('org-shiv', {n:'Shivalik SF Bank',f:'v2basesnr_shiv.webp',   r:'/fd-bank-details/b4996f56'});
+rw('org-slice',{n:'Slice SF Bank',   f:null,r:'/fd-bank-details/eae22d0b'});
+rw('org-utk',  {n:'Utkarsh SF Bank', f:null,r:'/fd-bank-details/397285eb'});
+rw('org-unity',{n:'Unity SF Bank',   f:null,r:'/fd-bank-details/b5bd6bb1'});
+rw('org-va',   {n:'View All →',      f:'cta_view_all_march.webp',r:'/fd_only_search_and_filter'});
+// Organic senior
+rw('snr-shiv', {n:'Shivalik SF Bank',f:'o_shivalik_snr_short.webp',r:'/fd-bank-details/b4996f56'});
+rw('snr-sury', {n:'Suryoday SF Bank',f:'v2scc_snr.webp',           r:'/fd-bank-details/b3798894'});
+rw('snr-va',   {n:'View All →',      f:'cta_view_all_march.webp',  r:'/fd_only_search_and_filter'});
+rw('org-shri', {n:'Shriram Finance',  f:null,r:'/fd-bank-details/6b9f0838'});
+rw('org-ujj',  {n:'Ujjivan SF Bank',  f:null,r:'/fd-bank-details/4a205a82'});
+rw('org-au',   {n:'AU Small Finance', f:null,r:'/fd-bank-details/c15140d0'});
+rw('snr-shri', {n:'Shriram (Senior)', f:null,r:'/fd-bank-details/6b9f0838'});
+rw('snr-unity',{n:'Unity (Senior)',   f:null,r:'/fd-bank-details/b5bd6bb1'});
+rw('snr-utk',  {n:'Utkarsh (Senior)', f:null,r:'/fd-bank-details/397285eb'});
+rw('snr-ujj',  {n:'Ujjivan (Senior)', f:null,r:'/fd-bank-details/4a205a82'});
+// RD
+rw('rd-vid',   {n:'RD Video',        f:'rd_20jan_part2_video.webp',r:'/youtube_player/45u7n9BNado'});
+rw('rd-sury-r',{n:'Suryoday RD',     f:'suryoday_rd_feb20.webp',   r:'deeplink-RD-SURYIN'});
+rw('rd-shiv-r',{n:'Shivalik RD',     f:'shivalik_rd_gen_feb.webp', r:'deeplink-RD-SMCBIN'});
+rw('rd-sury-s',{n:'Suryoday RD (Snr)',f:'psu_suryoday_rd_march_3x.webp',r:'deeplink-RD-SURYIN'});
+rw('rd-shiv-s',{n:'Shivalik RD (Snr)',f:'shivalik_rd_snr_feb.webp',r:'deeplink-RD-SMCBIN'});
+// Gold
+rw('gs-sip',   {n:'Start SIP',       f:'m_gns_sip_recommended.webp',r:'/mf-sip'});
+rw('gs-basket',{n:'G&S Basket',      f:'gns_feb18_nonpopular_v3.webp',r:'/mf-basket'});
+rw('gs-gold',  {n:'Gold – Once',     f:'gold_feb18.webp',r:'/mf-gold'});
+rw('gs-silver',{n:'Silver – Once',   f:'gold_and_silver_jan30.webp',r:'/mf-silver'});
+// Bank CC
+rw('bk-cc',{n:'CC Persistent CTA',f:'cta_cc_persistent_feb10.webp',r:'/suryoday-scc-home',ff:'cc_toggle_exp → A'});
+
+// WHAT'S NEW items
+rw('wn-investor', {n:'₹230Cr Funding Announcement',f:'whats_new_investor_feb18.webp',         r:'/dynamic/investor_announcement'});
+rw('wn-cc',       {n:'₹250 Credit Card Story',      f:'cc_twofifty_story_top_jan12_whatsnew.webp',r:'/syd_credit_card_status_external'});
+rw('wn-fd-base',  {n:'New FD Plans',                f:'02_merchandising_30_nov_559_v2.webp',   r:'/dynamic/fd_base_page_new'});
+rw('wn-silver',   {n:'Silver Coin Reward',           f:'02_merchandising_30_nov_559_v2.webp',   r:'/dynamic/silver_landing_page'});
+rw('wn-ref200',   {n:'Refer & Get ₹200',             f:'01_merchandising_30_nov_559_v2_200.webp',r:'/dynamic/referral_200_gp'});
+rw('wn-payout',   {n:'Regular Payouts',              f:'reg_whats_new.webp',                    r:'/dynamic/suryoday-payout-lp-aug-25'});
+rw('wn-refer',    {n:'Invite & Refer',               f:'05_merchandising_30_nov_559_v2.webp',   r:'/dynamic/invite-referal-lp-sep-01'});
+rw('wn-tshirt',   {n:'Referral T-Shirt Gift',        f:'04_merchandising_30_nov_559_v2.webp',   r:'/web-app?route=gifts/referral-tshirt'});
+rw('wn-receipt',  {n:'Physical FD Receipt',          f:'11_merchandising_30_nov_559_v2.webp',   r:'/fd-bank-details/b3798894-79f8-4582-ae86-812e842dda65'});
+rw('wn-trial',    {n:'FD Trial',                     f:'06_merchandising_30_nov_559_v2.webp',   r:'/dynamic/fd_trial_generic_page'});
+rw('wn-trial2',   {n:'FD Trial (variant)',            f:'trial_page_whatsnew.webp',              r:'/dynamic/fd_trial_page_new'});
+rw('wn-reward',   {n:'First FD Reward',              f:'01_merchandising_30_nov_559_v2.webp',   r:'/dynamic/first_fd_reward_june_landing_page_v1'});
+rw('wn-rd-shiv',  {n:'Shivalik RD Card',             f:'rd_whats_new_card_dec22.webp',          r:'deeplink-RD-SMCBIN'});
+rw('wn-rd-both',  {n:'Book RD (both banks)',          f:'rd_whats_new_card_dec22.webp',          r:'deeplink-RD-SMCBIN'});
+
+// BONDS secondary nav
+rw('bn-short', {n:'Short Term Bonds', f:'short_term_bonds_sec_nav_17_dec.webp',b:true,r:'/dynamic/bonds-collections-tabs?tab=bonds_short_term_new_user'});
+rw('bn-high',  {n:'High Returns',     f:'high_returns_bonds_sec_nav_17_dec.webp',b:true,r:'/dynamic/bonds-collections-tabs?tab=bonds_high_yield_new_user'});
+rw('bn-monthly',{n:'Monthly Payout',  f:'monthly_sec_nav_17_dec.webp',b:true,r:'/dynamic/bonds-collections-tabs?tab=bonds_monthly_payout_new_user'});
+rw('bn-limited',{n:'Limited Time',    f:'limited_time_bonds_sec_nav_17_dec.webp',b:true,r:'/dynamic/bonds-collections-tabs?tab=bonds_relist'});
+rw('bn-10k',   {n:'Under ₹10K',      f:'10k_sec_nav_17_dec.webp',b:true,r:'/dynamic/bonds-collections-tabs?tab=bonds_under_10k_new_user'});
+rw('bn-public',{n:'Public Listed',    f:'public_sec_nav_17_dec.webp',b:true,r:'/dynamic/bonds-collections-tabs?tab=bonds_public_listed_new_user'});
+rw('bn-govt',  {n:'Govt Bonds',       f:'govt_sec_nav_25_dec.webp',b:true,r:'/dynamic/bonds-collections-tabs?tab=bonds_government_new_user'});
+rw('bn-all',   {n:'View All',         f:'view_all_sec_nav_17_dec.webp',b:true,r:'/dynamic/bonds-collections-tabs?tab=bonds_all_bonds_new_user'});
+rw('bn-newly', {n:'Newly Added',      f:'newly_added_bonds_sec_nav_17_dec.webp',b:true,r:'/dynamic/bonds-collections-tabs?tab=newly_added_satya'});
+// Reward pages
+rw('r100-sury-snr',{n:'Suryoday SF Bank (Senior)', f:null,r:'/fd-bank-details/b3798894'});
+rw('r100-shiv-snr',{n:'Shivalik SF Bank (Senior)', f:null,r:'/fd-bank-details/b4996f56'});
+rw('r100-sury-reg',{n:'Suryoday SF Bank (Regular)',f:null,r:'/fd-bank-details/b3798894'});
+rw('r100-shiv-reg',{n:'Shivalik SF Bank (Regular)',f:null,r:'/fd-bank-details/b4996f56'});
+rw('trial-sury-reg',{n:'Suryoday (Regular)',f:null,r:'deeplink-SURYIN-SHORT_TERM'});
+rw('trial-sury-snr',{n:'Suryoday (Senior)', f:null,r:'deeplink-SURYIN-SHORT_TERM'});
+
+// ════════════════════════════════════════════
+// PAGES — 14 live pages (exact from v8)
+// ════════════════════════════════════════════
+const PAGES=[
+  {id:'home',    name:'FD Home V4',           path:'home',                           nav:'fd',    ff:'fd_home_v4 → new'},
+  {id:'fd-simp', name:'FD Home Simplified',   path:'home (base-new)',                nav:'fd',    ff:'fd_home_v4 → base-new'},
+  {id:'bonds',   name:'Bonds Home',           path:'bonds-home',                     nav:'bonds'},
+  {id:'bonds-s', name:'Bonds Simplified',     path:'simplified-bond-home',           nav:'bonds', ff:'simplified_bonds_home → simplified'},
+  {id:'gold',    name:'Gold & Silver',        path:'mf_new_gold_home-internal',      nav:'gold'},
+  {id:'cc',      name:'Credit Card (SCC)',    path:'Suryoday-generic-landing-page',  nav:'card'},
+  {id:'silver',  name:'Silver Reward',        path:'silver_landing_page',            nav:'card',  ff:'M0_reward_exp → silver'},
+  {id:'r100',    name:'₹100 Reward',          path:'reward_100_rupees_page_new',     nav:'fd',    ff:'M0_reward_exp → control'},
+  {id:'rd-topup',name:'RD Topup',             path:'rd_topup_page_personalisation',  nav:'fd',    ff:'rd_and_topup_page'},
+  {id:'trial',   name:'FD Trial',             path:'fd_trial_generic_page',          nav:'fd',    ff:'trial_fd_experiment → variant'},
+  {id:'bank',    name:'Bank Details',         path:'bank-details',                   nav:'fd',    ff:'cc_toggle_exp → A'},
+  {id:'kolkata', name:'Kolkata LP',           path:'kolkata-landing-page',           nav:'fd',    ff:'fd-home-narrative-banner → kolkata'},
+  {id:'pune',    name:'Pune LP',              path:'pune-landing-page',              nav:'fd',    ff:'branches_city_masthead → pune'},
+  {id:'delhi',   name:'Delhi LP',             path:'delhi-landing-page',             nav:'fd',    ff:'branches_city_masthead → delhi'},
+];
+
+// ════════════════════════════════════════════
+// RENDER HELPERS — exact from v8
+// ════════════════════════════════════════════
+function ctrOf(id){const w=W[id];if(!w||!w.f)return null;return getCTR(w.f,dau())}
+
+function cell(id){
+  const w=W[id];if(!w)return'';
+  const c=ctrOf(id);const ct=c?.ctr??null;const cl=hc(ct);
+  const sel=S.sel===id;
+  let cls='sg-cell';
+  if(w.wide)cls+=' wide';
+  if(sel)cls+=' sel';
+  else if(ct!==null)cls+=' h'+cl;
+  return`<div class="${cls}" id="ww-${id}" onclick="selW('${id}')">
+    <div class="sg-name">${w.n}</div>
+    <div class="sg-label">${w.n}</div>
+    <div class="ctr-badge ${cl}">${fc(ct)}</div>
+  </div>`;
+}
+function cell2(id){
+  const w=W[id];if(!w)return'';
+  const c=ctrOf(id);const ct=c?.ctr??null;const cl=hc(ct);
+  const sel=S.sel===id;
+  let cls='sg-cell wide';
+  if(sel)cls+=' sel';
+  else if(ct!==null)cls+=' h'+cl;
+  return`<div class="${cls}" style="height:90px" id="ww-${id}" onclick="selW('${id}')">
+    <div class="sg-name">${w.n}</div>
+    <div class="sg-label">${w.n}</div>
+    <div class="ctr-badge ${cl}">${fc(ct)}</div>
+  </div>`;
+}
+function sgRow(...ids){return`<div class="sg-row">${ids.map(id=>cell(id)).join('')}</div>`;}
+
+function wnCard(id){
+  const w=W[id];if(!w)return'';
+  const c=ctrOf(id);const ct=c?.ctr??null;const cl=hc(ct);
+  const sel=S.sel===id;
+  let cls='wn-card';
+  if(sel)cls+=' sel';
+  else if(ct!==null)cls+=' h'+cl;
+  return`<div class="${cls}" id="ww-${id}" onclick="selW('${id}')">
+    <div class="wn-name">${w.n}</div>
+    <div class="wn-label">${w.n}</div>
+    <div class="ctr-badge ${cl}" style="font-size:7px;padding:1px 4px;top:3px;right:3px">${fc(ct)}</div>
+  </div>`;
+}
+
+function fw(id){
+  const w=W[id];if(!w)return'';
+  const c=ctrOf(id);const ct=c?.ctr??null;const cl=hc(ct);
+  const sel=S.sel===id;
+  let cls='fw-widget';
+  if(sel)cls+=' sel';
+  else if(ct!==null)cls+=' h'+cl;
+  return`<div class="${cls}" id="ww-${id}" onclick="selW('${id}')">
+    <div class="fw-inner">
+      <div><div class="fw-name">${w.n}</div><div class="fw-path">${w.r||''}</div></div>
+      <div class="fw-ctr-pill ${cl}">${fc(ct)}</div>
+    </div>
+  </div>`;
+}
+
+function bk(id,rate){
+  const w=W[id];if(!w)return'';
+  const c=ctrOf(id);const ct=c?.ctr??null;const cl=hc(ct);
+  const sel=S.sel===id;
+  return`<div class="bank-row${sel?' sel':''}" id="ww-${id}" onclick="selW('${id}')">
+    <div class="bank-av">${w.n.charAt(0)}</div>
+    <div class="bank-info"><div class="bank-name-row">${w.n}</div>${rate?`<div class="bank-rate">${rate}</div>`:''}</div>
+    <div class="bank-ctr-wrap"><span class="ictr ${cl}">${fc(ct)}</span></div>
+  </div>`;
+}
+
+function nat(lbl,note,ff){
+  return`<div class="native-ph"><div><div class="native-lbl">${lbl}</div><div class="native-note">${note||''}</div></div>${ff?`<div class="native-ff">${ff}</div>`:''}</div>`;
+}
+
+// ════════════════════════════════════════════
+// STRIP — includes cohort badge when active
+// ════════════════════════════════════════════
+function stripHTML(){
+  const iv=S.inv==='new'?'<span class="stag nu">New</span>':'<span class="stag ru">Repeat</span>';
+  const sv=S.snr==='senior'?'<span class="stag snr">Senior</span>':'<span class="stag reg">Regular</span>';
+  const cohTag = ACTIVE_COHORT.preset !== 'all'
+    ? `<span class="stag coh">${ACTIVE_COHORT.label}</span>`
+    : '';
+  return`<div class="ph-strip">${iv}${sv}${cohTag}<span class="strip-dau">${fn(dau())} views</span></div>`;
+}
+
+// ════════════════════════════════════════════
+// PAGE RENDERERS — exact from v8 + updated data
+// ════════════════════════════════════════════
+function renderHome(){
+  const inv=S.inv;let h=stripHTML();
+
+  // MastheadBannerWidget — 7 slides, linked to pages
+  const slides=[
+    {bg:'#EFF4FF',lbl:"India's Highest FD Rate",    sub:'7.90% p.a. — Suryoday SF Bank',         onclick:"goPage('fd-simp')"},
+    {bg:'#F9EEFF',lbl:'Silver Coin Reward',          sub:'Book first FD ≥ ₹50K → Get 1g silver', onclick:"goPage('silver')"},
+    {bg:'#EBF0FF',lbl:'Monthly RD — Now Live',       sub:'Suryoday & Shivalik · ₹500/month',     onclick:"goPage('rd-topup')"},
+    {bg:'#FFF2F2',lbl:'Shivalik SF Bank',            sub:'7.80% p.a. · No penalty · Fast W/D',   onclick:"goPage('bank')"},
+    {bg:'#F0FFF4',lbl:'Suryoday — Instant W/D',     sub:'7.90% p.a. · DICGC Insured',            onclick:"goPage('bank')"},
+    {bg:'#FFF8E1',lbl:'Slice SF Bank',               sub:'7.75% p.a. · Best short-term FD',      onclick:"goPage('bank')"},
+    {bg:'#EDE7F6',lbl:'Delhi Branch Now Open',       sub:'Stable Money expands to Delhi',         onclick:"goPage('delhi')"},
+  ];
+  h+=`<div class="hero-wrap" id="hero-home">
+    <div class="hero-slides" id="hero-slides-home" style="transform:translateX(0%)">
+      ${slides.map((s,i)=>`<div class="hero-slide">
+        <div class="hero-placeholder" style="background:${s.bg};cursor:pointer" onclick="${s.onclick}">
+          <div class="hero-placeholder-lbl">${s.lbl}</div>
+          <div class="hero-placeholder-sub">${s.sub}</div>
+        </div>
+      </div>`).join('')}
+    </div>
+    <div class="hero-dots">${slides.map((_,i)=>`<div class="hero-dot${i===0?' act':''}" id="hd-home-${i}"></div>`).join('')}</div>
+  </div>`;
+
+  h+=nat('Maturing FDs Carousel','MaturingFdsCarousel — coded · shows FDs nearing maturity');
+
+  // STAGGERED GRID — updated with Mar 17-24 data
+  h+=`<div class="ph-section-title">What's on your mind?</div>`;
+  h+=`<div class="ph-sub">${inv==='new'
+    ?'home-staggered-grid-new-tabs-grid · 7 widgets · nu-1 wide (crossAxis=2) · Mar 17–24 2026'
+    :'home-staggered-grid-repeat-tabs-grid · 8 widgets · 4×2 strict · Mar 17–24 2026'}</div>`;
+  h+=`<div class="sg-wrap">`;
+  if(inv==='new'){
+    h+=sgRow('nu-1','nu-2','nu-3');
+    h+=sgRow('nu-4','nu-5','nu-6','nu-7');
+  }else{
+    h+=sgRow('ru-1','ru-2','ru-3','ru-4');
+    h+=sgRow('ru-5','ru-6','ru-7','ru-8');
+  }
+  h+=`</div>`;
+
+  h+=`<div class="ph-divider"></div>`;
+  h+=fw('cmp');
+  h+=nat('Investment Summary','InvestmentSummary widget — coded · shows portfolio total');
+  h+=`<div class="ph-divider"></div>`;
+  h+=nat('NextBestFD — Recommended banks for you','Coded widget · dynamic personalised bank recommendations · NOT in page JSON · separate data source');
+  h+=nat('NextBestProduct — Recommended for you','Coded · includeBonds=true · dynamic cross-product recommendations');
+  h+=`<div class="ph-divider"></div>`;
+  h+=nat('Safety & Trust Slider','MarketingListWithCoverV2 · 4 DICGC/RBI trust slides → safety_trust_page_test');
+  h+=nat('Popular Banks Grid','GridCollection · popular_banks_new_config · collectionId: a799815a');
+  h+=nat('Newly Added Banks Grid','GridCollection · newly_added_new_configs · collectionId: a799815a');
+  h+=`<div class="ph-divider"></div>`;
+  h+=nat('Find My FD','FindMyFD · "Find the right FD for you" · 200 banks · coded interactive');
+  h+=`<div class="ph-divider"></div>`;
+  h+=`<div class="ph-section-title">What's new on Stable Money?</div>`;
+  h+=`<div class="ph-sub">HorizontalListSection · 14 items · home-staggered-grid (fd_home_v4)</div>`;
+  h+=`<div class="whats-new-scroll">
+    ${['wn-investor','wn-cc','wn-fd-base','wn-silver','wn-ref200','wn-payout','wn-refer','wn-tshirt','wn-receipt','wn-trial','wn-trial2','wn-reward','wn-rd-shiv','wn-rd-both'].map(id=>wnCard(id)).join('')}
+  </div>`;
+  h+=nat('FD Search & Filter Inline','FDSearchAndFilterInline · sort by tenure/rate · coded');
+  h+=nat('Inline FAQs','InlineFaqs · faqNamespace: FD_HOME · FD_LANDING_PAGE_FAQ');
+  h+=nat('Footer — Partnered Banks','home_page_partnered_banks_sheet_26_feb.webp (+ v3 variant)');
+  h+=`<div style="height:14px"></div>`;
+  return h;
+}
+
+// FD HOME SIMPLIFIED — exact from v8 + updated data
+function renderFDSimp(){
+  const inv=S.inv;const sn=S.snr;let h=stripHTML();
+  h+=`<div class="ph-section-title">What's on your mind?</div>`;
+  h+=`<div class="ph-sub">group-tabs · ${inv==='new'?'new-tabs-grid · bento wide':'repeat-tabs-grid · 4×2'} · Mar 17–24 2026</div>`;
+  h+=`<div class="sg-wrap">`;
+  if(inv==='new'){h+=sgRow('nu-1','nu-2','nu-3');h+=sgRow('nu-4','nu-5','nu-6','nu-7');}
+  else{h+=sgRow('ru-1','ru-2','ru-3','ru-4');h+=sgRow('ru-5','ru-6','ru-7','ru-8');}
+  h+=`</div>`;
+  h+=`<div class="ph-divider"></div>`;
+  h+=fw('cmp');
+  h+=nat('Investment Summary','InvestmentSummary — coded');
+  h+=nat('NextBestFD','Recommended banks for you');
+  h+=`<div class="ph-divider"></div>`;
+  h+=`<div class="organic-section">`;
+  h+=`<div class="organic-header"><div class="organic-header-lbl">Organic FD — ${sn==='senior'?'Senior Rates':'Regular Rates'}</div><div class="organic-ff">fd_base_page_simplified</div></div>`;
+  if(sn==='senior'){
+    h+=bk('snr-shiv','9.60% p.a.')+bk('snr-sury','9.75% p.a.')+bk('snr-shri','8.85% p.a.')+bk('snr-unity','8.50% p.a.')+bk('snr-utk','8.75% p.a.')+bk('snr-ujj','8.25% p.a.')+bk('snr-va','');
+  } else {
+    h+=bk('org-sury','9.25% p.a.')+bk('org-shiv','9.10% p.a.')+bk('org-slice','9.00% p.a.')+bk('org-shri','8.85% p.a.')+bk('org-utk','8.75% p.a.')+bk('org-unity','8.50% p.a.')+bk('org-ujj','8.25% p.a.')+bk('org-au','8.10% p.a.')+bk('org-va','');
+  }
+  h+=`</div>`;
+  h+=`<div class="ph-divider"></div>`;
+  h+=nat('Safety Slider','MarketingListWithCoverV2 × 4 DICGC slides');
+  h+=`<div class="ph-section-title">What's new?</div>`;
+  h+=`<div class="whats-new-scroll">${['wn-investor','wn-silver','wn-ref200','wn-payout','wn-refer','wn-receipt','wn-trial','wn-reward'].map(id=>wnCard(id)).join('')}</div>`;
+  h+=nat('FAQ Widget','FD_HOME namespace');
+  h+=nat('Footer — Partnered Banks','home_page_partnered_banks_sheet_26_feb.webp');
+  h+=`<div style="height:14px"></div>`;
+  return h;
+}
+
+// All other page renderers — exact from v8
+function renderRDTopup(){
+  const sn=S.snr;let h=stripHTML();
+  h+=`<div class="ph-section-title">Recurring Deposit</div>`;
+  h+=`<div class="ph-sub">rd_topup_page_personalisation · 5 personalised variants</div>`;
+  h+=fw('rd-vid');
+  h+=`<div class="ph-divider"></div>`;
+  h+=`<div class="ph-section-title">${sn==='senior'?'Senior Citizen RD Plans':'RD Plans'}</div>`;
+  h+=`<div class="organic-section"><div class="organic-header"><div class="organic-header-lbl">${sn==='senior'?'Senior Rates':'General Rates'}</div></div>`;
+  if(sn==='regular'){h+=bk('rd-sury-r','6.75% p.a.')+bk('rd-shiv-r','6.50% p.a.');}
+  else{h+=bk('rd-sury-s','7.25% p.a.')+bk('rd-shiv-s','7.00% p.a.');}
+  h+=`</div>`;
+  h+=nat('RD Benefits Info','Static image — not tracked');
+  h+=nat('Rate History Chart 2012–2026','Coded');
+  h+=nat('Call Expert CTA','tel:+918047097688');
+  h+=nat('FAQ Widget','RD_GENERIC_PAGE');
+  h+=`<div style="height:14px"></div>`;
+  return h;
+}
+
+function renderSilver(){
+  const sn=S.snr;let h=stripHTML();
+  h+=nat('Silver Page Hero','Banner — not tracked');
+  h+=`<div class="ph-divider"></div>`;
+  h+=`<div class="ph-section-title">Recommended FDs — ${sn==='senior'?'Senior':'Regular'}</div>`;
+  h+=nat(`Suryoday (${sn==='senior'?'SNR':'REG'})`,'app_sury*.webp — not yet in corpus');
+  h+=nat(`Slice (${sn==='senior'?'SNR':'REG'})`,'app_slice*.webp — not yet in corpus');
+  h+=nat(`IndusInd (${sn==='senior'?'SNR':'REG'})`,'app_indus*.webp — not yet in corpus');
+  h+=nat('Testimonials Carousel','HorizontalListSection — not tracked');
+  h+=nat('FAQ Widget','fd_silver_reward_faq_final');
+  h+=nat('T&C → PDF','terms_and_conditions_reward_jan12_v4.webp');
+  h+=nat('Book First FD (Footer)','07_nu_reward_silver_coin_10_nov.webp → /investible-collection-get-started');
+  h+=`<div style="height:14px"></div>`;
+  return h;
+}
+
+function renderBank(){let h=stripHTML();
+  h+=nat('Hero + Rate Table','RBI-regulated · rate grid · DICGC · Branches','cc_toggle_exp → A');
+  h+=nat('Returns Calculator','Know Your Returns — coded interactive');
+  h+=`<div class="ph-divider"></div>`;
+  h+=`<div class="ph-section-title">CC Exclusive Benefits</div>`;
+  h+=fw('bk-cc');
+  h+=`<div class="ph-divider"></div>`;
+  h+=nat('Compare With Top Banks','SBI vs HDFC vs Suryoday bar chart');
+  h+=nat('Fact Sheet','RD vs FD comparison table');
+  h+=nat('DICGC Insurance Tip','Maximize coverage — coded');
+  h+=nat('Stable Money Promise','Trust markers — coded');
+  h+=nat('FAQ Widget','SingleCategoryFAQ');
+  h+=`<div style="height:60px"></div>`;
+  h+=nat('Footer: View RDs | View FDs','Dual CTA + CC toggle — coded','cc_toggle_exp → A');
+  return h;
+}
+
+function renderGold(){let h=stripHTML();
+  h+=nat('Hero Masthead','₹10K/month → ₹10.8L in 5Y · 24% CAGR — not tracked');
+  h+=`<div class="ph-divider"></div>`;
+  h+=`<div class="ph-section-title">Products</div>`;
+  h+=`<div class="ph-sub">mf_gold_home · 2×2 product grid</div>`;
+  h+=`<div class="sg-wrap">`;
+  h+=`<div class="sg-row">${cell2('gs-sip')}${cell2('gs-basket')}</div>`;
+  h+=`<div class="sg-row">${cell2('gs-gold')}${cell2('gs-silver')}</div>`;
+  h+=`</div>`;
+  h+=`<div class="ph-divider"></div>`;
+  h+=nat('Dynamically Rebalanced','Periodic rebalancing info');
+  h+=nat('This is Not Digital Gold','Comparison table — coded');
+  h+=nat("What's in the News",'Gold market news — HorizontalListSection');
+  h+=nat('FAQ Widget','SingleCategoryFAQ');
+  h+=`<div style="height:14px"></div>`;
+  return h;
+}
+
+function renderPassbook(){let h=stripHTML();
+  h+=`<div class="ph-section-title">Your Portfolio</div>`;
+  h+=`<div class="ph-sub">consolidated-passbook · New user state</div>`;
+  h+=nat('Stable Net Worth Header','₹0 — new user state');
+  h+=nat('Portfolio Tabs','Overview / FDs / Bonds / Gold & Silver — coded');
+  h+=nat('Empty State Cards','Start your investing journey — CTAs per tab');
+  h+=nat('Social Proof','9k+ investors like you started with bonds');
+  h+=`<div style="height:14px"></div>`;
+  return h;
+}
+
+const COLLS={
+  'high':{label:'High Interest',banks:[
+    {id:'ci-sury-hi',n:'Suryoday SF Bank',r:'7.90% p.a.',tag:'HIGHEST RATE'},
+    {id:'ci-shiv-hi',n:'Shivalik SF Bank',r:'7.80% p.a.',tag:'FAST W/D'},
+    {id:'ci-slice-hi',n:'Slice SF Bank',r:'7.75% p.a.',tag:'SHORT TERM'},
+    {id:'ci-utk-hi',n:'Utkarsh SF Bank',r:'7.50% p.a.',tag:''},
+    {id:'ci-unity-hi',n:'Unity SF Bank',r:'7.50% p.a.',tag:''},
+    {id:'ci-ujj-hi',n:'Ujjivan SF Bank',r:'7.45% p.a.',tag:''},
+  ]},
+  'instant':{label:'Instant W/D',banks:[
+    {id:'ci-sury-iw',n:'Suryoday SF Bank',r:'7.90% p.a.',tag:'MOST POPULAR'},
+    {id:'ci-shiv-iw',n:'Shivalik SF Bank',r:'7.80% p.a.',tag:'FAST W/D'},
+    {id:'ci-slice-iw',n:'Slice SF Bank',r:'7.75% p.a.',tag:''},
+  ]},
+  'payout':{label:'Regular Payout',banks:[
+    {id:'ci-sury-rp',n:'Suryoday SF Bank',r:'7.90% p.a.',tag:'MONTHLY'},
+    {id:'ci-unity-rp',n:'Unity SF Bank',r:'7.50% p.a.',tag:''},
+    {id:'ci-ujj-rp',n:'Ujjivan SF Bank',r:'7.45% p.a.',tag:''},
+    {id:'ci-indus-rp',n:'IndusInd Bank',r:'7.00% p.a.',tag:''},
+    {id:'ci-au-rp',n:'AU SF Bank',r:'7.00% p.a.',tag:''},
+  ]},
+};
+
+function renderFDColl(){
+  let h=stripHTML();
+  const inv=S.inv;
+  const tabs=['high','instant','payout'];
+  const labels={high:'High Interest',instant:'Instant W/D',payout:'Regular Payout'};
+  if(inv==='new'){tabs.push('calc');labels['calc']='FD Calculator';}
+  const active=tabs[Math.min(S.collTab,tabs.length-1)];
+  h+=`<div class="ph-sub" style="padding-top:8px">fd_collection_tabs · tabs_ru_nu → ${inv==='new'?'new':'repeat'}</div>`;
+  h+=`<div class="coll-tabbar">${tabs.map((t,i)=>`<div class="coll-tab${t===active?' on':''}" onclick="switchTab(${i})">${labels[t]}</div>`).join('')}</div>`;
+  if(active==='calc'){
+    h+=nat('FD Calculator','Find highest FD rate for your investment — coded');
+    h+=nat('Filter / Sort / Search Bar','Coded — 70+ banks');
+  }else{
+    const coll=COLLS[active];
+    if(coll)coll.banks.forEach(b=>{
+      const sel=S.sel===b.id;
+      h+=`<div class="coll-item${sel?' sel':''}" id="ww-${b.id}" onclick="selW('${b.id}')">
+        <div class="ci-av">${b.n.charAt(0)}</div>
+        <div class="ci-info"><div class="ci-name">${b.n}</div><div class="ci-rate">${b.r}</div>${b.tag?`<div class="ci-tag">${b.tag}</div>`:''}</div>
+        <div class="ci-ctr"><span class="ictr nd">—</span></div>
+      </div>`;
+    });
+  }
+  h+=`<div style="height:14px"></div>`;
+  return h;
+}
+
+function switchTab(i){S.collTab=i;renderPage();}
+
+function renderTrial(){
+  const sn=S.snr;let h=stripHTML();
+  h+=`<div class="ph-section-title">FD Trial</div>`;
+  h+=`<div class="ph-sub">fd_trial_generic_page · trial_fd_experiment → variant · new users</div>`;
+  h+=nat('Trial FD Header','best_selling_fd_top_trial_jan23.webp · dark bg','trial_fd_experiment → variant');
+  h+=`<div class="ph-divider"></div>`;
+  h+=`<div class="ph-section-title">${sn==='senior'?'Senior Citizen Trial FD':'Short-Term Trial FD'}</div>`;
+  h+=`<div class="organic-section"><div class="organic-header"><div class="organic-header-lbl">${sn==='senior'?'Senior Rate · SHORT_TERM':'General Rate · SHORT_TERM'}</div></div>`;
+  h+=bk(sn==='senior'?'trial-sury-snr':'trial-sury-reg',sn==='senior'?'7.90% p.a. +0.5%':'7.40% p.a.');
+  h+=`</div>`;
+  h+=nat('Trial FAQs','new_trial_page_exp namespace');
+  h+=nat('Padding Image','organic_top_blank_jan23_reward.webp');
+  h+=`<div style="height:14px"></div>`;
+  return h;
+}
+
+function renderR100(){
+  const sn=S.snr;let h=stripHTML();
+  h+=`<div class="ph-section-title">₹100 First FD Reward</div>`;
+  h+=`<div class="ph-sub">reward_100_rupees_page_new · M0_reward_exp → control · new users (M0)</div>`;
+  h+=nat('₹100 Reward Hero','fd_reward_jan6_1.webp — not tracked');
+  h+=`<div class="ph-divider"></div>`;
+  h+=`<div class="ph-section-title">Recommended FDs — ${sn==='senior'?'Senior':'Regular'}</div>`;
+  h+=`<div class="organic-section"><div class="organic-header"><div class="organic-header-lbl">${sn==='senior'?'Senior Rates':'General Rates'}</div></div>`;
+  if(sn==='senior'){h+=bk('r100-sury-snr','9.75% p.a.')+bk('r100-shiv-snr','9.60% p.a.');}
+  else{h+=bk('r100-sury-reg','9.25% p.a.')+bk('r100-shiv-reg','9.10% p.a.');}
+  h+=`</div>`;
+  h+=nat('Low Rate FD Option','mm_sury_*_low.webp variants — alternate rate tier');
+  h+=`<div class="ph-divider"></div>`;
+  h+=nat('FAQ Widget','first_fd_reward namespace');
+  h+=nat('T&Cs + PDF Link','mm_tnc_v3.webp → Terms PDF');
+  h+=nat('Book First FD (Footer)','reward_page_end_cta_final_v1_oct_27.webp → /investible-collection-get-started');
+  h+=`<div style="height:14px"></div>`;
+  return h;
+}
+
+function renderCC(){
+  let h=stripHTML();
+  h+=`<div class="ph-section-title">Suryoday Secured Credit Card</div>`;
+  h+=`<div class="ph-sub">Suryoday-generic-landing-page · bottom nav + staggered grid</div>`;
+  h+=fw('bk-cc');
+  h+=`<div class="ph-divider"></div>`;
+  h+=nat('CC Benefits Banner','02_launch_cc_v6_dec4_domestic_v2.webp');
+  h+=nat('Lounge Access Note','compliance_launch_cc_v7_29_aug.webp → PDF');
+  h+=nat('Benefits Table','vvcc_final_benefits_march.webp');
+  h+=nat('TnC + Age Bar','ccv2_tnc_age_march.webp → PDF');
+  h+=nat('Brand Offers Carousel 1','01–04 cc_brand_offers_4_may_v5 × 4 cards');
+  h+=nat('Brand Offers Carousel 2','05–07 cc_brand_offers_8_may_v5 × 5 cards');
+  h+=nat('3×2 Grid Image','3v2gridmarch.webp');
+  h+=nat('Hear What Customers Say','3hear_what.webp');
+  h+=nat('Testimonials Carousel','jeena_shah · suresh_nair · avinash_sharma · sakshi_khanna');
+  h+=nat('UPI + CC Image','3v2upicc.webp');
+  h+=`<div class="ph-divider"></div>`;
+  h+=fw('bk-cc');
+  h+=`<div style="height:14px"></div>`;
+  return h;
+}
+
+function renderBonds(){
+  const inv=S.inv;let h=stripHTML();
+  h+=`<div class="ph-section-title">StableBonds</div>`;
+  h+=`<div class="ph-sub">bonds-home · all users · bottom nav</div>`;
+  h+=nat('Bonds Masthead','ClippedTransitionCarousel (height 800) + MastheadBannerWidget fallback');
+  h+=nat('BondsMaturity','Coded native widget — maturing bonds');
+  h+=`<div class="ph-divider"></div>`;
+  h+=`<div class="ph-section-title">Bond Collections</div>`;
+  h+=`<div class="ph-sub">StaggeredGrid · 4 cols · aligned · ${inv==='new'?'home-staggered-grid-collection-nu':'home-staggered-grid-collection-ru'}</div>`;
+  h+=`<div class="sg-wrap">`;
+  if(inv==='new'){
+    h+=sgRow('bn-short','bn-high','bn-monthly','bn-limited');
+    h+=sgRow('bn-10k','bn-public','bn-govt','bn-all');
+  } else {
+    h+=sgRow('bn-high','bn-short','bn-newly','bn-limited');
+    h+=sgRow('bn-monthly','bn-public','bn-10k','bn-all');
+  }
+  h+=`</div>`;
+  h+=`<div class="ph-divider"></div>`;
+  h+=nat('KYC Banner','kyc_yet_to_start_v5.webp → bonds_status_page');
+  h+=nat('BondInvestmentsSummary','Coded — repeat user portfolio summary');
+  h+=nat('Recommended 1st Bond','Profectus + Adani 8.05% HorizontalListSection');
+  h+=nat('BondsGrid','bonds.home.all_bonds — coded');
+  h+=nat('High Yield Bonds','BondsCollection: featured · bonds_high_yield_*_user');
+  h+=nat('Popular Bonds','BondsCollection: popular_bonds_*');
+  h+=nat('Short Term Bonds','BondsCollection: indexedCard');
+  h+=nat('Sell Anytime Banner','hp_bonds_withdraw_2_nov_10_40.webp');
+  h+=nat('Rate Table','BondsCollectionTable: TENURE / YTM / BONDS');
+  h+=nat('What are Bonds?','Explainer video — 19MB mp4');
+  h+=nat('FAQ Widget','BONDS_HOME namespace');
+  h+=nat('Footer','footer_logo_v8_24_feb.webp · StableBonds T&C');
+  h+=`<div style="height:14px"></div>`;
+  return h;
+}
+
+function renderBondsSimp(){
+  const inv=S.inv;let h=stripHTML();
+  h+=`<div class="ph-section-title">StableBonds — Simplified</div>`;
+  h+=`<div class="ph-sub">simplified-bond-home · simplified_bonds_home → simplified · experiment</div>`;
+  h+=`<div class="sg-wrap">`;
+  if(inv==='new'){
+    h+=sgRow('bn-short','bn-high','bn-monthly','bn-limited');
+    h+=sgRow('bn-10k','bn-public','bn-govt','bn-all');
+  } else {
+    h+=sgRow('bn-high','bn-short','bn-newly','bn-limited');
+    h+=sgRow('bn-monthly','bn-public','bn-10k','bn-all');
+  }
+  h+=`</div>`;
+  h+=`<div class="ph-divider"></div>`;
+  h+=nat('Organic Top Line Image','organic_top_blank_final_line_bonds.webp');
+  h+=nat('Popular Collection','BondsHeroCollection: Popular_banks_organic / popular_repeat_simplified');
+  h+=nat('Bond Investment Summary','BondInvestmentsSummary — repeat user');
+  h+=`<div class="ph-divider"></div>`;
+  h+=nat('Trust Markers','MarketingListWithCoverV3 · trust_marker_main.webp');
+  h+=nat('Explainer Video','bonds_explainer_19mb_final_26_jun.mp4');
+  h+=nat('Call Expert','rm_calling_card_Nov17_v1.webp → tel: +918045889087');
+  h+=nat('FAQ Widget','BONDS_HOME namespace');
+  h+=nat('Footer','footer_logo_v8_24_feb.webp');
+  h+=`<div style="height:14px"></div>`;
+  return h;
+}
+
+function renderLP(city,ff,color){
+  const cfg={
+    kolkata:{title:'Kolkata Office',images:['narrative_kolkata_page.webp','narrative_kolkata_page_2.webp','narrative_kolkata_page_employees.webp','narrative_kolkata_page_4.webp','narrative_kolkata_page_address_v2.webp'],cta:'narrative_kolkata_page_cta_v2.webp'},
+    pune:   {title:'Pune Office',   images:['narrative_pune_page_1.webp','narrative_pune_page_2_v2.webp','narrative_pune_page_3.webp','narrative_pune_page_4.webp','pune_page_address_feb13.webp'],cta:'narrative_pune_page_6_cta.webp'},
+    delhi:  {title:'Delhi Office',  images:['narrative_delhi_page_1.webp','narrative_delhi_page_2.webp','delhi_members_team_feb13.webp','narrative_delhi_page_4.webp','delhi_page_address_feb13_v2.webp'],cta:'narrative_pune_page_6_cta.webp'},
+  };
+  const c=cfg[city];let h=stripHTML();
+  h+=`<div class="ph-section-title">${c.title} — ${city.charAt(0).toUpperCase()+city.slice(1)}</div>`;
+  h+=`<div class="ph-sub">${city}-landing-page · ${ff}</div>`;
+  c.images.forEach(img=>{
+    h+=`<div class="native-ph" style="height:56px;background:${color}"><div><div class="native-lbl" style="font-style:normal">${img.replace('.webp','')}</div><div class="native-note">Static image · not tracked</div></div></div>`;
+  });
+  h+=`<div class="ph-divider"></div>`;
+  h+=nat(`Sticky CTA — ${city.charAt(0).toUpperCase()+city.slice(1)}`,`${c.cta} → show-toast`);
+  h+=`<div style="height:14px"></div>`;
+  return h;
+}
+
+// ════════════════════════════════════════════
+// HERO CAROUSEL — exact from v8
+// ════════════════════════════════════════════
+let heroTimer=null;
+function startHero(){
+  if(heroTimer)clearInterval(heroTimer);
+  let idx=0;
+  const heroId=S.page==='home'?'hero-home':'hero-simp';
+  const slidesId=S.page==='home'?'hero-slides-home':'hero-slides-simp';
+  const dotPrefix=S.page==='home'?'hd-home-':'hd-simp-';
+  const slides=document.querySelectorAll('#'+heroId+' .hero-slide').length;
+  heroTimer=setInterval(()=>{
+    idx=(idx+1)%slides;
+    const t=document.getElementById(slidesId);
+    if(!t){clearInterval(heroTimer);return;}
+    t.style.transform=`translateX(-${idx*100}%)`;
+    for(let i=0;i<slides;i++){
+      const d=document.getElementById(`${dotPrefix}${i}`);
+      if(d)d.classList.toggle('act',i===idx);
+    }
+  },2800);
+}
+
+// ════════════════════════════════════════════
+// PAGE RENDER — exact from v8
+// ════════════════════════════════════════════
+function renderPage(){
+  const map={
+    'home':renderHome,
+    'fd-simp':renderFDSimp,
+    'rd-topup':renderRDTopup,
+    'trial':renderTrial,
+    'silver':renderSilver,
+    'r100':renderR100,
+    'bank':renderBank,
+    'gold':renderGold,
+    'cc':renderCC,
+    'bonds':renderBonds,
+    'bonds-s':renderBondsSimp,
+    'kolkata':()=>renderLP('kolkata','fd-home-narrative-banner → kolkata','#F5EEE2'),
+    'pune':()=>renderLP('pune','branches_city_masthead → pune','#F5EEE2'),
+    'delhi':()=>renderLP('delhi','branches_city_masthead → delhi','#F5EEE2'),
+    'passbook':renderPassbook,
+    'fd-coll':renderFDColl,
+  };
+  const fn2=map[S.page];
+  document.getElementById('ph-screen').innerHTML=fn2?fn2():'';
+
+  const abr=document.getElementById('ph-appbar-r');
+  const trialPages=['home','fd-simp','fd-coll'];
+  abr.innerHTML=trialPages.includes(S.page)
+    ?`<div class="trial-chip" onclick="goPage('trial')" style="padding:3px 9px;border:1.5px solid var(--ink);border-radius:20px;font-size:7px;font-weight:700;font-family:var(--mono);letter-spacing:.05em;cursor:none">TRIAL FD</div>`
+    :S.page==='gold'?`<span style="font-size:16px">📞</span>`
+    :S.page==='passbook'?`<span style="font-size:16px">⋯</span>`
+    :S.page==='bonds'||S.page==='bonds-s'?`<span style="font-size:16px">📞</span>`:'';
+
+  const pg=PAGES.find(p=>p.id===S.page);
+  const navCtx=pg?.nav||'fd';
+  const NAV_DEFS={
+    fd:[
+      {id:'fd',   lbl:'FD',       page:'home',    svg:`<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="1.5"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>`},
+      {id:'bonds',lbl:'Bonds',    page:'bonds',   svg:`<svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>`},
+      {id:'gold', lbl:'Gold',     page:'gold',    svg:`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l4 4"/></svg>`},
+      {id:'card', lbl:'Card',     page:'cc',      svg:`<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>`,badge:'OFFER'},
+      {id:'pb',   lbl:'Passbook', page:'passbook',svg:`<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>`},
+    ],
+    bonds:[
+      {id:'fd',lbl:'FD',page:'home',svg:`<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="1.5"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>`},
+      {id:'bonds',lbl:'Bonds',page:'bonds',svg:`<svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>`},
+      {id:'gold',lbl:'Gold',page:'gold',svg:`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l4 4"/></svg>`},
+      {id:'card',lbl:'Card',page:'cc',svg:`<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>`},
+      {id:'pb',lbl:'Passbook',page:'passbook',svg:`<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>`},
+    ],
+    card:[
+      {id:'fd',lbl:'FD',page:'home',svg:`<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="1.5"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>`},
+      {id:'bonds',lbl:'Bonds',page:'bonds',svg:`<svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>`},
+      {id:'gold',lbl:'Gold',page:'gold',svg:`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l4 4"/></svg>`},
+      {id:'card',lbl:'Card',page:'cc',svg:`<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>`,badge:'OFFER'},
+      {id:'pb',lbl:'Passbook',page:'passbook',svg:`<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>`},
+    ],
+    gold:[
+      {id:'fd',lbl:'FD',page:'home',svg:`<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="1.5"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>`},
+      {id:'bonds',lbl:'Bonds',page:'bonds',svg:`<svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>`},
+      {id:'gold',lbl:'Gold',page:'gold',svg:`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l4 4"/></svg>`},
+      {id:'card',lbl:'Card',page:'cc',svg:`<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>`},
+      {id:'pb',lbl:'Passbook',page:'passbook',svg:`<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>`},
+    ],
+    pb:[
+      {id:'fd',lbl:'FD',page:'home',svg:`<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="1.5"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>`},
+      {id:'bonds',lbl:'Bonds',page:'bonds',svg:`<svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>`},
+      {id:'gold',lbl:'Gold',page:'gold',svg:`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l4 4"/></svg>`},
+      {id:'card',lbl:'Card',page:'cc',svg:`<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>`},
+      {id:'pb',lbl:'Passbook',page:'passbook',svg:`<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>`},
+    ],
+  };
+  const navItems=NAV_DEFS[navCtx]||NAV_DEFS.fd;
+  document.getElementById('ph-botnav').innerHTML=navItems.map(n=>`
+    <div class="nav-item${n.page===S.page?' act':''}" onclick="goPage('${n.page}')">
+      ${n.badge?`<div class="nav-badge">${n.badge}</div>`:''}
+      <div class="nav-item-icon">${n.svg}</div>
+      <div class="nav-lbl">${n.lbl}</div>
+    </div>`).join('');
+
+  if(S.page==='home')startHero();
+  else if(heroTimer){clearInterval(heroTimer);heroTimer=null;}
+}
+
+// ════════════════════════════════════════════
+// COHORT PANEL LOGIC (new)
+// ════════════════════════════════════════════
+let cohortPanelOpen = false;
+const CP_STATE = {preset:'all', inv:'all', snr:'all', quality:'all', acq:'all'};
+
+function toggleCohortPanel(){
+  cohortPanelOpen = !cohortPanelOpen;
+  const panel = document.getElementById('cohort-panel');
+  panel.classList.toggle('open', cohortPanelOpen);
+  document.getElementById('cohort-btn').classList.toggle('active', cohortPanelOpen);
+}
+
+function selectPreset(preset){
+  CP_STATE.preset = preset;
+  document.querySelectorAll('.cp-preset').forEach(el=>{
+    el.classList.toggle('on', el.dataset.preset === preset);
+  });
+  const p = COHORT_PRESETS[preset];
+  if(p){
+    document.getElementById('cps-views').textContent = p.views.toLocaleString('en-IN');
+    document.getElementById('cps-l1').textContent = p.l1.toLocaleString('en-IN');
+    document.getElementById('cps-l2').textContent = p.l2.toLocaleString('en-IN');
+    document.getElementById('cps-l1r').textContent = (p.l1/p.views*100).toFixed(2)+'%';
+    document.getElementById('cps-l2r').textContent = (p.l2/p.views*100).toFixed(2)+'%';
+  }
+}
+
+function setDim(dim, val){
+  CP_STATE[dim] = val;
+  document.querySelectorAll(`[data-dim="${dim}"]`).forEach(el=>{
+    el.classList.toggle('on', el.dataset.val === val);
+  });
+}
+
+function toggleAcq(acq){
+  CP_STATE.acq = acq;
+  document.querySelectorAll('.cp-acq').forEach(el=>{
+    el.classList.toggle('on', el.dataset.acq === acq);
+  });
+}
+
+function applyCohort(){
+  const preset = CP_STATE.preset;
+  const p = COHORT_PRESETS[preset];
+  if(p){
+    ACTIVE_COHORT = {
+      preset,
+      views: p.views,
+      l1: p.l1,
+      l2: p.l2,
+      label: p.label,
+      taps: p.taps || {},
+    };
+    // Update sidebar strip
+    const strip = document.getElementById('sb-cohort-strip');
+    strip.classList.add('show');
+    document.getElementById('sb-cs-val').textContent = p.label;
+    document.getElementById('sb-cs-sub').textContent = `${p.views.toLocaleString('en-IN')} views · ${(p.l1/p.views*100).toFixed(2)}% L1`;
+    // Update header stats
+    document.getElementById('hv-views').textContent = fn(p.views);
+    document.getElementById('hv-taps').textContent = fn(Object.values(p.taps||{}).reduce((a,b)=>a+b,0)||TAPS_7);
+    // Update cohort button badge
+    const badge = document.getElementById('cohort-btn');
+    badge.classList.add('active');
+    badge.textContent = p.label;
+    toast(`Cohort: ${p.label} · ${p.views.toLocaleString('en-IN')} views`);
+  }
+  toggleCohortPanel();
+  S.sel = null;
+  renderPage();
+  document.getElementById('rp-empty').style.display='flex';
+  document.getElementById('rp-content').style.display='none';
+}
+
+function resetCohort(){
+  const p = COHORT_PRESETS.all;
+  ACTIVE_COHORT = {preset:'all', views:p.views, l1:p.l1, l2:p.l2, label:'All Users', taps:{}};
+  CP_STATE.preset = 'all';
+  document.querySelectorAll('.cp-preset').forEach(el=>el.classList.toggle('on', el.dataset.preset==='all'));
+  selectPreset('all');
+  const strip = document.getElementById('sb-cohort-strip');
+  strip.classList.remove('show');
+  document.getElementById('hv-views').textContent = fn(p.views);
+  document.getElementById('hv-taps').textContent = fn(TAPS_7);
+  const btn = document.getElementById('cohort-btn');
+  btn.classList.remove('active');
+  btn.textContent = 'Cohort';
+  toast('Reset to All Users');
+  toggleCohortPanel();
+  S.sel = null;
+  renderPage();
+  document.getElementById('rp-empty').style.display='flex';
+  document.getElementById('rp-content').style.display='none';
+}
+
+// ════════════════════════════════════════════
+// NAVIGATION + SEGMENTS — exact from v8
+// ════════════════════════════════════════════
+function goPage(id){
+  S.page=id;S.sel=null;S.collTab=0;
+  document.querySelectorAll('.pg-item').forEach(e=>e.classList.remove('act'));
+  const el=document.getElementById('pg-'+id);if(el)el.classList.add('act');
+  document.getElementById('rp-empty').style.display='flex';
+  document.getElementById('rp-content').style.display='none';
+  renderPage();
+}
+
+function setS(k,v){
+  S[k]=v;
+  const m={inv:[['bn','new'],['br','repeat']],snr:[['brg','regular'],['bsn','senior']]};
+  (m[k]||[]).forEach(([id,val])=>document.getElementById(id).classList.toggle('on',v===val));
+  renderPage();if(S.sel)selW(S.sel);
+}
+
+function setT(t){
+  S.time=t;
+  ['1d','7d','30d'].forEach(x=>document.getElementById('t'+x.replace('d','')).classList.toggle('on',x===t));
+  document.getElementById('hv-views').textContent=t==='1d'?fn(DAU_1D):fn(ACTIVE_COHORT.views);
+  renderPage();if(S.sel)selW(S.sel);
+}
+
+function setMode(m){
+  S.mode=m;
+  document.getElementById('ms').classList.toggle('on',m==='single');
+  document.getElementById('mc').classList.toggle('on',m==='cohort');
+  document.getElementById('sinput').placeholder=m==='cohort'?'Add sm_id to cohort…':'Enter sm_id…';
+}
+
+// ════════════════════════════════════════════
+// WIDGET SELECTION — exact from v8
+// ════════════════════════════════════════════
+let sparkCh=null,radarCh=null;
+
+function selW(id){
+  document.querySelectorAll('[id^=ww-]').forEach(e=>e.classList.remove('sel'));
+  const el=document.getElementById('ww-'+id);if(el)el.classList.add('sel');
+  S.sel=id;
+  const w=W[id];
+  const c=w?ctrOf(id):null;
+  document.getElementById('rp-empty').style.display='none';
+  document.getElementById('rp-content').style.display='flex';
+  buildReport(w||{id,n:id,f:null,r:'collection item'},c);
+}
+
+function buildReport(w,c){
+  const ct=c?.ctr??null;const cl=hc(ct);
+  const d=dau();
+  const imgUrl=w.f?(WD[w.f]?.b?CDNB:CDN)+w.f:null;
+  let h='';
+
+  // Image preview
+  h+=`<div class="rp-img">`;
+  if(imgUrl){
+    h+=`<img src="${imgUrl}" alt="${w.n}" onerror="this.parentElement.innerHTML='<div class=rp-noimg><div class=rp-noimg-l>${w.n}</div><div class=rp-noimg-s>Image not available</div></div>'">`;
+    h+=`<div class="rp-img-ov"><div class="rp-img-n">${w.n}</div><div class="rp-img-f">${w.f}</div></div>`;
+  }else{
+    h+=`<div class="rp-noimg"><div class="rp-noimg-l">${w.n}</div><div class="rp-noimg-s">${w.ff?'Experiment-gated':'No image URL'}</div></div>`;
+  }
+  h+=`</div>`;
+
+  h+=`<div class="rp-meta"><div class="rp-meta-f">${w.f||'Coded widget — no image URL'}</div><div class="rp-meta-p">${w.r||''}</div>${w.ff?`<div class="rp-meta-ff">${w.ff}</div>`:''}</div>`;
+
+  // Cohort context note
+  if(ACTIVE_COHORT.preset !== 'all'){
+    h+=`<div style="padding:6px 16px;background:var(--blue-bg);border-bottom:1px solid var(--blue-bd);font-size:8px;font-family:var(--mono);color:var(--blue)">Cohort: ${ACTIVE_COHORT.label} · ${fn(d)} views</div>`;
+  }
+
+  h+=`<div class="rp-ctr-block">
+    <div class="rp-ctr-top">
+      <div class="rp-ctr-num ${cl}">${fc(ct)}</div>
+      <div class="rp-ctr-right">
+        <div class="rp-ctr-lbl">Click-through rate</div>
+        <div class="rp-health ${cl}">${hclabel(cl)}</div>
+      </div>
+    </div>
+    <div class="rp-kv-grid">
+      <div class="rp-kv"><div class="rp-kv-k">Taps</div><div class="rp-kv-v">${c?fn(c.t):'—'}</div></div>
+      <div class="rp-kv"><div class="rp-kv-k">Views</div><div class="rp-kv-v">${fn(d)}</div></div>
+      <div class="rp-kv"><div class="rp-kv-k">Period</div><div class="rp-kv-v">Mar 17–24</div></div>
+      <div class="rp-kv"><div class="rp-kv-k">Segment</div><div class="rp-kv-v">${S.inv.toUpperCase()}</div></div>
+    </div>
+  </div>`;
+
+  h+=`<div class="rp-chart"><div class="rp-chart-l">7-Day Tap Trend</div><div class="chart-spark"><canvas id="cspark"></canvas></div></div>`;
+  h+=`<div class="rp-chart"><div class="rp-chart-l">Widget Health Radar</div><div class="chart-radar"><canvas id="cradar"></canvas></div></div>`;
+  h+=`<div class="rp-seg"><div class="rp-sec-lbl">Estimated CTR by Segment</div><div class="seg-rows" id="segrows"></div></div>`;
+  if(ct!==null&&ct<1)h+=`<div class="rp-insight"><div class="rp-insight-t">CTR below 1% — consider repositioning or refreshing creative. Below-fold widgets see 50–70% less engagement.</div></div>`;
+  if(ct!==null&&ct>=5)h+=`<div class="rp-insight pos"><div class="rp-insight-t">Top performer — CTR above 5% is top 10% of tracked widgets. Consider more prominent placement.</div></div>`;
+  if(S.cohort.length>0){
+    h+=`<div class="rp-coh"><div class="rp-sec-lbl">Cohort — ${S.cohort.length} user${S.cohort.length>1?'s':''}</div>
+      ${S.cohort.map(u=>`<div class="coh-card"><div class="coh-cn">${u.name||'Unknown'}</div><div class="coh-ci">${u.smid}</div>
+        <div class="coh-tags">
+          <span class="ctag ${u.inv==='repeat'?'ru':'nu'}">${u.inv==='repeat'?'Repeat':'New'}</span>
+          ${u.snr==='senior'?'<span class="ctag snr">Senior</span>':''}
+          ${u.city?`<span class="ctag info">${u.city}</span>`:''}
+          ${u.nw?`<span class="ctag info">₹${fn(u.nw)}</span>`:''}
+        </div></div>`).join('')}
+    </div>`;
+  }
+
+  document.getElementById('rp-content').innerHTML=h;
+  setTimeout(()=>{buildSpark(c);buildRadar(ct);buildSegRows(ct);},40);
+}
+
+function buildSpark(c){
+  if(sparkCh){sparkCh.destroy();sparkCh=null;}
+  const ctx=document.getElementById('cspark');if(!ctx)return;
+  const daily=c?.daily||DATES.map(()=>Math.round(dau()*.04));
+  const ctrs=daily.map((t,i)=>+(t/dau()*100).toFixed(2));
+  sparkCh=new Chart(ctx,{type:'bar',data:{labels:DATES,datasets:[{
+    data:ctrs,
+    backgroundColor:ctrs.map(v=>v>=3?'rgba(74,222,128,.9)':v>=1?'rgba(251,191,36,.9)':'rgba(248,113,113,.9)'),
+    borderWidth:0,borderRadius:3,barPercentage:.65,categoryPercentage:.85}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{backgroundColor:'#1d1928',titleColor:'#fff',bodyColor:'rgba(255,255,255,.7)',titleFont:{family:'DM Mono',size:9},bodyFont:{family:'DM Mono',size:9},padding:8,cornerRadius:4,callbacks:{label:c=>`CTR: ${c.raw}%`}}},
+      scales:{x:{grid:{display:false},border:{display:false},ticks:{font:{size:7,family:'DM Mono'},color:'#706a88',maxRotation:0}},y:{grid:{color:'rgba(255,255,255,.04)',drawBorder:false},border:{display:false},ticks:{font:{size:7,family:'DM Mono'},color:'#706a88',callback:v=>v+'%'},beginAtZero:true}}}});
+}
+
+function buildRadar(ct){
+  if(radarCh){radarCh.destroy();radarCh=null;}
+  const ctx=document.getElementById('cradar');if(!ctx)return;
+  const b=ct!==null?ct:2;const s=Math.round(b*100);
+  const p=n=>((s*9301+n*49297)%233280)/233280;
+  const cl=v=>Math.min(100,Math.max(0,v));
+  radarCh=new Chart(ctx,{type:'radar',data:{
+    labels:['CTR','Trend','Repeat\nReach','Senior\nReach','Position','Attribution'],
+    datasets:[{label:'This widget',data:[cl(b/10*100),cl(40+p(1)*50),cl(35+p(2)*55),cl(30+p(3)*55),cl(40+p(4)*50),cl(30+p(5)*55)],
+      backgroundColor:'rgba(168,85,247,.15)',borderColor:'rgba(168,85,247,.8)',borderWidth:1.5,pointBackgroundColor:'#a855f7',pointRadius:3},
+     {label:'Page avg',data:[42,50,48,40,52,44],backgroundColor:'transparent',borderColor:'rgba(255,255,255,.2)',borderDash:[4,3],borderWidth:1,pointBackgroundColor:'rgba(255,255,255,.25)',pointRadius:2}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{font:{size:8,family:'DM Mono'},boxWidth:8,color:'#706a88',padding:12,usePointStyle:true,pointStyleWidth:8}}},
+      scales:{r:{min:0,max:100,ticks:{display:false},grid:{color:'rgba(255,255,255,.06)',circular:false},angleLines:{color:'rgba(255,255,255,.06)'},pointLabels:{font:{size:8,family:'DM Mono',weight:'600'},color:'#9a93b0',padding:6}}}}});
+}
+
+function buildSegRows(ct){
+  const el=document.getElementById('segrows');if(!el)return;
+  const b=ct!==null?ct:2;
+  const segs=[{l:'Repeat + Regular',m:1.3},{l:'Repeat + Senior',m:1.0},{l:'New + Regular',m:0.8},{l:'New + Senior',m:0.58}];
+  const cur=`${S.inv==='repeat'?'Repeat':'New'} + ${S.snr==='senior'?'Senior':'Regular'}`;
+  const mx=Math.max(...segs.map(s=>b*s.m));
+  el.innerHTML=segs.map(s=>{
+    const v=b*s.m;const cl=hc(v);
+    const bc={g:'var(--green)',a:'var(--amber)',r:'var(--red)',nd:'var(--rule2)'}[cl];
+    const bw=mx>0?v/mx*100:0;const isc=s.l===cur;
+    return`<div class="seg-row" style="${isc?'font-weight:700':''}">
+      <div class="seg-row-l" style="${isc?'color:var(--ink);font-weight:700':''}">
+        ${isc?'<span style="color:var(--ink2);margin-right:3px">→</span>':''}${s.l}
+      </div>
+      <div class="seg-row-bw"><div class="seg-row-b" style="width:${bw.toFixed(1)}%;background:${bc}"></div></div>
+      <div class="seg-row-v ${cl}">${v.toFixed(1)}%</div>
+    </div>`;}).join('');
+}
+
+// ════════════════════════════════════════════
+// sm_id LOOKUP — exact from v8
+// ════════════════════════════════════════════
+async function doLookup(){
+  const input=document.getElementById('sinput').value.trim();
+  if(!input){toast('Enter a sm_id first');return;}
+  setLive(true);toast('Fetching profile…');
+  try{
+    const raw=await fetchProf(input);
+    if(!raw){toast('sm_id not found');setLive(false);return;}
+    const u=parseProf(input,raw);
+    if(S.mode==='cohort'){
+      S.cohort=S.cohort.filter(x=>x.smid!==input);
+      S.cohort.push(u);rebuildCohort();
+      document.getElementById('sb-coh').style.display='flex';
+      document.getElementById('sinput').value='';
+      toast(`Added ${u.name||input.substring(0,12)+'…'} to cohort`);
+      if(S.sel)selW(S.sel);
+    }else{
+      setS('inv',u.inv);setS('snr',u.snr);
+      toast(`Viewing as: ${u.name||'User'} · ${u.inv} · ${u.snr}${u.city?' · '+u.city:''}`);
+    }
+  }catch(e){console.error(e);toast('Lookup failed — check console');}
+  setLive(false);
+}
+
+async function fetchProf(smid){
+  const res=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1500,
+      system:'Call get_user_profile with the provided distinct_id. Return only the raw profile result.',
+      messages:[{role:'user',content:`Call get_user_profile with distinct_id: "${smid}"`}],
+      mcp_servers:[{type:'url',url:'https://mixpanel-mcp.stablemoney.in/mcp',name:'mixpanel-sm'}]})});
+  if(!res.ok)throw new Error(`HTTP ${res.status}`);
+  const data=await res.json();const c=data.content||[];
+  const tr=c.find(b=>b.type==='mcp_tool_result');
+  if(tr){const i=tr.content;if(Array.isArray(i)){const t=i.find(b=>b.type==='text');if(t?.text)return t.text;}if(typeof i==='string')return i;}
+  return c.filter(b=>b.type==='text').map(b=>b.text).join('\n')||null;
+}
+
+function parseProf(smid,raw){
+  const ex=(...keys)=>{for(const k of keys){for(const p of[new RegExp(`"${k}"\\s*:\\s*"([^"]+)"`,'i'),new RegExp(`${k}\\s*:\\s*"?([^"\\n,}]+)"?`,'i')]){const m=raw.match(p);if(m){const v=m[1].trim().replace(/[",]/g,'');if(v&&v!=='null')return v;}}}return null;};
+  const fn2=ex('\\$first_name','first_name');const ln=ex('\\$last_name','last_name');
+  const name=[fn2,ln].filter(Boolean).join(' ')||null;
+  const ls=(ex('life_time_status')||'').toLowerCase();
+  const fc2=parseInt(ex('fdLifetimeBookingCount')||'0')||0;
+  const isSn=(ex('isSeniorCitizen')||'').toLowerCase();
+  const city=ex('\\$city','city');const nw=parseFloat(ex('platformNetWorth')||'0')||0;
+  const inv=(ls.includes('booking')||ls.includes('repeat')||fc2>0)?'repeat':'new';
+  const snr=(isSn==='true'||isSn==='yes')?'senior':'regular';
+  return{smid,name,inv,snr,city,nw:nw||null};
+}
+
+function rebuildCohort(){
+  const el=document.getElementById('cohlist');
+  el.innerHTML=S.cohort.map(u=>`<div class="cohpill">
+    <span class="cohpill-n" title="${u.smid}">${u.name||u.smid.substring(0,16)+'…'}</span>
+    <span class="cohpill-s">${u.inv==='repeat'?'RU':'NU'}${u.snr==='senior'?' SNR':''}</span>
+    <span class="cohpill-x" onclick="rmCoh('${u.smid}')">×</span>
+  </div>`).join('');
+}
+
+function rmCoh(smid){S.cohort=S.cohort.filter(u=>u.smid!==smid);rebuildCohort();if(S.cohort.length===0)document.getElementById('sb-coh').style.display='none';if(S.sel)selW(S.sel);}
+
+// ════════════════════════════════════════════
+// SIDEBAR — exact from v8
+// ════════════════════════════════════════════
+function initSidebar(){
+  document.getElementById('page-list').innerHTML=PAGES.map(p=>`
+    <div class="pg-item${p.id===S.page?' act':''}" id="pg-${p.id}" onclick="goPage('${p.id}')">
+      <div class="pg-name">${p.name}</div>
+      <div class="pg-path">${p.path}</div>
+      ${p.ff?`<div class="pg-ff">${p.ff}</div>`:''}
+    </div>`).join('');
+}
+
+// ════════════════════════════════════════════
+// CURSOR — exact from v8
+// ════════════════════════════════════════════
+const cd=document.getElementById('cd'),cr=document.getElementById('cr');
+document.addEventListener('mousemove',e=>{
+  cd.style.left=e.clientX+'px';cd.style.top=e.clientY+'px';
+  cr.style.left=e.clientX+'px';cr.style.top=e.clientY+'px';
+  const h=!!e.target.closest('.sg-cell,.bank-row,.pg-item,.nav-item,.fw-widget,.coll-item,.coll-tab,.hbtn,.smid-go,.cohpill-x,.trial-chip,.wn-card,.hero-placeholder,.cp-preset,.cp-dim-btn,.cp-acq,.cp-apply,.cp-reset,.cp-close,.cohort-btn');
+  document.body.classList.toggle('hw',h);
+});
+
+// ════════════════════════════════════════════
+// UTILS — exact from v8
+// ════════════════════════════════════════════
+function toast(m,t=2800){const el=document.getElementById('toast');el.textContent=m;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),t)}
+function setLive(v){document.getElementById('hdot').classList.toggle('live',v)}
+
+function tick(){const n=new Date(),el=document.getElementById('phclock');if(el)el.textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')}
+tick();setInterval(tick,15000);
+
+// ════════════════════════════════════════════
+// POC RANDOMIZER — mocks all metrics for demo
+// ════════════════════════════════════════════
+(function pocRandomize(){
+  const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+  const POC_VIEWS = rnd(185000,255000);
+  const POC_TAPS  = Math.floor(POC_VIEWS*rnd(72,94)/100);
+  const POC_L1    = Math.floor(POC_VIEWS*rnd(480,720)/10000);
+  const POC_L2    = Math.floor(POC_L1*rnd(58,74)/100);
+
+  // Randomize per-widget taps and 8-day daily arrays
+  Object.keys(WD).forEach(k=>{
+    const ctrPct = rnd(30,780)/100; // 0.3% – 7.8%
+    const t = Math.max(50, Math.floor(POC_VIEWS*ctrPct/100));
+    const d=[]; let remaining=t;
+    for(let i=0;i<7;i++){
+      const avg = remaining/(8-i);
+      const v = Math.max(0, Math.min(remaining, Math.floor(avg*(rnd(70,135)/100))));
+      d.push(v); remaining-=v;
+    }
+    d.push(Math.max(0,remaining));
+    WD[k].t=t; WD[k].d=d;
+  });
+
+  // Cohort presets
+  const setP=(k,vw,l1,l2)=>{COHORT_PRESETS[k].views=vw;COHORT_PRESETS[k].l1=l1;COHORT_PRESETS[k].l2=l2;COHORT_PRESETS[k].taps={};};
+  setP('all',    POC_VIEWS, POC_L1, POC_L2);
+  const nuV = Math.floor(POC_VIEWS*0.61);
+  setP('new',    nuV, Math.floor(POC_L1*0.23), Math.floor(POC_L2*0.22));
+  setP('repeat', POC_VIEWS-nuV, POC_L1-Math.floor(POC_L1*0.23), POC_L2-Math.floor(POC_L2*0.22));
+  setP('p1',     Math.floor(POC_VIEWS*0.40), Math.floor(POC_L1*0.63), Math.floor(POC_L2*0.64));
+  setP('p2',     Math.floor(POC_VIEWS*0.11), Math.floor(POC_L1*0.13), Math.floor(POC_L2*0.13));
+  setP('p3',     Math.floor(POC_VIEWS*0.09), Math.floor(POC_L1*0.07), Math.floor(POC_L2*0.07));
+
+  ACTIVE_COHORT.views=POC_VIEWS; ACTIVE_COHORT.l1=POC_L1; ACTIVE_COHORT.l2=POC_L2;
+
+  // Refresh DOM with mock values
+  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+  set('hv-views', fn(POC_VIEWS));
+  set('hv-taps',  fn(POC_TAPS));
+  set('cps-views', POC_VIEWS.toLocaleString('en-IN'));
+  set('cps-l1',    POC_L1.toLocaleString('en-IN'));
+  set('cps-l2',    POC_L2.toLocaleString('en-IN'));
+  set('cps-l1r',   (POC_L1/POC_VIEWS*100).toFixed(2)+'%');
+  set('cps-l2r',   (POC_L2/POC_VIEWS*100).toFixed(2)+'%');
+
+  // Acquisition source counts
+  const acqEls=document.querySelectorAll('.cp-acq .cp-acq-c');
+  const splits=[POC_VIEWS, Math.floor(POC_VIEWS*0.60), Math.floor(POC_VIEWS*0.20), Math.floor(POC_VIEWS*0.13), Math.floor(POC_VIEWS*0.07)];
+  acqEls.forEach((el,i)=>{el.textContent = i===0 ? splits[0].toLocaleString('en-IN') : '~'+fn(splits[i]);});
+})();
+
+// ════════════════════════════════════════════
+// BOOT
+// ════════════════════════════════════════════
+initSidebar();
+goPage('home');
+</script>
+</body>
+</html>
